@@ -1,0 +1,30 @@
+{
+  "name": "Château-Landon",
+  "postcode": "77570",
+  "insee": "77099",
+  "bufferKm": 3,
+  "timezone": "Europe/Paris",
+  "defaultSpeeds": {
+    "urban": 50,
+    "rural": 80,
+    "residential": 30,
+    "living_street": 20,
+    "service": 20
+  },
+  "hgvLimits": {
+    "minWidthM": 3.5,
+    "minWeightT": 19,
+    "minHeightM": 4.0
+  },
+  "emergency": {
+    "stationName": "TO_CONFIRM",
+    "stationLatLon": [0, 0],
+    "thresholdMin": 2,
+    "respectOneway": true
+  },
+  "publicContact": {
+    "phone": "TO_CONFIRM"
+  },
+  "builtUpArea": null,
+  "zone30Notes": "TO_CONFIRM"
+}

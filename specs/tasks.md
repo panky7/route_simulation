@@ -12,7 +12,7 @@ Dependencies are shown as `← T-xx`.
   pnpm monorepo (`apps/web`, `packages/engine`, `pipeline`, `specs`), TypeScript strict, ESLint, Prettier, Vitest, CI pipeline (lint, type-check, test), EUPL-1.2 licence, README linking to `/specs`.
   *Done:* CI is green on an empty app; `specs/` is in the repo.
 
-- [ ] **T-02 Commune configuration** ← T-01
+- [x] **T-02 Commune configuration** ← T-01
   `config/commune.json` (`technical-architecture.md` §12). Confirm with the mairie: INSEE code, reference fire station, public phone, built-up area polygon, default speeds and local 30 km/h zones.
   *REQ:* NET-01. *Done:* there are no `TO_CONFIRM` values left.
 
