@@ -38,5 +38,8 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Spec traceability (M0)
-        run: pnpm spec:trace --milestone M0
+      - name: Contrast check (WCAG 2.1 AA)
+        run: pnpm check:contrast
+
+      - name: Spec traceability (M0 & M1)
+        run: pnpm spec:trace --milestone M0 && pnpm spec:trace --milestone M1

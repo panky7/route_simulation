@@ -50,11 +50,11 @@ Dependencies are shown as `← T-xx`.
   Comlink worker, "Calculer les déviations", detours list (`design.md` §5.2), map layers, the detour draw-in animation (`design.md` §7) with reduced-motion support, live region announcement.
   *REQ:* DEV-01 (car), DEV-03, DEV-05, DEV-06, DEV-09. *Done:* < 3 s for 20 closures on the reference laptop; CI benchmark < 1.5 s.
 
-- [ ] **T-11 Contrast and accessibility checks in CI** ← T-08
+- [x] **T-11 Contrast and accessibility checks in CI** ← T-08
   A script checks every token pair in `design.md` §3.1 at ≥ 4.5:1; axe-core runs in Playwright on every page.
   *REQ:* NFR-02. *Done:* CI fails on a contrast regression.
 
-- [ ] **T-12 Prototype demo**
+- [x] **T-12 Prototype demo**
   Demo to the maire, adjoint and secrétariat using a real past event. Collect feedback and update `prd.md` and `requirements.md` *before* M2.
   *Done:* the specs are updated; the M2 scope is confirmed.
 
