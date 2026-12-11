@@ -30,7 +30,7 @@ Dependencies are shown as `← T-xx`.
 
 ## M1 — Prototype (demo to the mairie)
 
-- [ ] **T-06 Engine core: graph and car routing** ← T-04
+- [x] **T-06 Engine core: graph and car routing** ← T-04
   Graph construction from `network.json`, A* with turn penalty, car profile, closures as blocked edges (both directions, one direction).
   *REQ:* DEV-02 (car), EVT-06. *Done:* property test "no path uses a blocked edge or goes against a one-way street" (fast-check, 10,000 runs); golden test on the real network.
 
