@@ -1,0 +1,13 @@
+node_modules
+dist
+build
+.svelte-kit
+pipeline/raw
+pipeline/build
+pipeline/reports
+packages/engine/test/fixtures
+data
+coverage
+pnpm-lock.yaml
+specs
+LICENSE

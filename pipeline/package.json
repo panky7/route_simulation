@@ -1,0 +1,26 @@
+{
+  "name": "@deviation/pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "fetch:osm": "tsx src/fetch-osm.ts",
+    "fetch:ban": "tsx src/fetch-ban.ts",
+    "build:network": "tsx src/cli.ts",
+    "report:workshop": "tsx src/workshop-report.ts"
+  },
+  "dependencies": {
+    "@mapbox/polyline": "^1.2.1",
+    "flatbush": "^4.4.0"
+  },
+  "devDependencies": {
+    "@types/mapbox__polyline": "^1.0.5",
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}

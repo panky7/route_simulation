@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+.svelte-kit/
+*.tsbuildinfo
+
+# Pipeline raw & generated build data (fixtures are committed under packages/engine/test/fixtures)
+pipeline/raw/
+pipeline/build/
+data/
+
+# Test & coverage
+coverage/
+
+# Environment & OS files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
