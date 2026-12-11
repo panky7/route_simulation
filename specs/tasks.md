@@ -60,7 +60,7 @@ Dependencies are shown as `← T-xx`.
 
 ## M2 — MVP
 
-- [ ] **T-13 Database and migrations** ← T-01
+- [x] **T-13 Database and migrations** ← T-01
   Drizzle schema per `data-model.md` §5, migrations, seed data, nightly backup script.
   *REQ:* SEC-05. *Done:* a backup is restored on staging.
 

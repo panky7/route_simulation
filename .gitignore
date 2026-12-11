@@ -11,6 +11,7 @@ build/
 pipeline/raw/
 pipeline/build/
 /data/
+apps/web/data/
 
 # Test & coverage
 coverage/
