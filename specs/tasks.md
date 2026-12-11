@@ -16,7 +16,7 @@ Dependencies are shown as `← T-xx`.
   `config/commune.json` (`technical-architecture.md` §12). Confirm with the mairie: INSEE code, reference fire station, public phone, built-up area polygon, default speeds and local 30 km/h zones.
   *REQ:* NET-01. *Done:* there are no `TO_CONFIRM` values left.
 
-- [ ] **T-03 Fetch OSM and BAN** ← T-02
+- [x] **T-03 Fetch OSM and BAN** ← T-02
   `pipeline/fetch-osm.ts` (Overpass, with a Geofabrik fallback) and `pipeline/fetch-ban.ts`.
   *REQ:* NET-01, NET-09. *Done:* raw files for Château-Landon plus a 3 km buffer are downloaded reproducibly.
 
