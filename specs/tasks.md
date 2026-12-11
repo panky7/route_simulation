@@ -109,15 +109,15 @@ Dependencies are shown as `← T-xx`.
 
 ## M3 — Public pages
 
-- [ ] **T-25 Public index and event page** ← T-21, T-07
+- [x] **T-25 Public index and event page** ← T-21, T-07
   Server-rendered, pre-rendered static map image at publication, lazy MapLibre, lists for closures and "Comment circuler", status, disclaimer, layout per `design.md` §5.5 and §5.6.
   *REQ:* PUB-01, PUB-02, PUB-05, PUB-06, NFR-03, NFR-04. *Done:* LCP < 2.5 s (Lighthouse mobile, slow 4G profile) and no third-party requests.
 
-- [ ] **T-26 "Mon adresse est-elle concernée ?"** ← T-25
+- [x] **T-26 "Mon adresse est-elle concernée ?"** ← T-25
   BAN fuzzy search limited to the commune, answers per `content-fr.md` §9, rate limiting, no logging of queries.
   *REQ:* PUB-03.
 
-- [ ] **T-27 QR code, calendar, sharing** ← T-25
+- [x] **T-27 QR code, calendar, sharing** ← T-25
   *REQ:* PUB-04, PUB-07, PUB-08.
 
 - [ ] **T-28 Accessibility audit and statement** ← T-25, T-21

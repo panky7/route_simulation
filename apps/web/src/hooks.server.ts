@@ -23,7 +23,8 @@ function isPublicPath(pathname: string): boolean {
   return (
     pathname.startsWith("/api/public/") ||
     pathname === "/evenements" ||
-    pathname.startsWith("/evenements/")
+    pathname.startsWith("/evenements/") ||
+    pathname === "/accessibilite"
   );
 }
 

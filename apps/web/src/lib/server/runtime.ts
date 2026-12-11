@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { getDatabase, type AppDatabase } from "./db/index.js";
+import { getDatabase, users, type AppDatabase } from "./db/index.js";
+import { seedDatabase } from "./db/seed.js";
 import { createSmtpMailer, type Mailer } from "./email.js";
 import {
   createLoginRateLimiter,
@@ -37,6 +38,12 @@ let activeRuntime: ServerRuntime | null = null;
 function createDefaultRuntime(): ServerRuntime {
   const handle = getDatabase();
   const isProduction = process.env.NODE_ENV === "production";
+  if (!isProduction && process.env.AUTO_SEED !== "false") {
+    const existingUser = handle.db.select({ id: users.id }).from(users).limit(1).get();
+    if (!existingUser) {
+      seedDatabase(handle.db);
+    }
+  }
   const baseUrl = process.env.APP_BASE_URL ?? "http://localhost:5173";
 
   return {
