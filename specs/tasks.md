@@ -64,7 +64,7 @@ Dependencies are shown as `← T-xx`.
   Drizzle schema per `data-model.md` §5, migrations, seed data, nightly backup script.
   *REQ:* SEC-05. *Done:* a backup is restored on staging.
 
-- [ ] **T-14 Authentication and roles** ← T-13
+- [x] **T-14 Authentication and roles** ← T-13
   Magic link, sessions, rate limiting, CSRF, `authorize()` with role tests, admin user management.
   *REQ:* SEC-01, SEC-02, SEC-04, WF-06. *Done:* a test per role per action in the permissions table.
 

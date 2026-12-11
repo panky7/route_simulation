@@ -1,12 +1,13 @@
-// See https://svelte.dev/docs/kit/types#app.d.ts
-// for information about these interfaces
+import type { AppDatabase, UserRow } from "./lib/server/db/index.js";
+
 declare global {
   namespace App {
-    // interface Error {}
-    // interface Locals {}
-    // interface PageData {}
-    // interface PageState {}
-    // interface Platform {}
+    interface Locals {
+      db: AppDatabase;
+      user: UserRow | null;
+      sessionId: string | null;
+      csrfToken: string | null;
+    }
   }
 }
 
