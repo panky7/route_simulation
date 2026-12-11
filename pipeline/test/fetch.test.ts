@@ -28,7 +28,12 @@ const SAMPLE_CONFIG: CommuneConfig = {
   timezone: "Europe/Paris",
   defaultSpeeds: { urban: 50, rural: 80, residential: 30, living_street: 20, service: 20 },
   hgvLimits: { minWidthM: 3.5, minWeightT: 19, minHeightM: 4.0 },
-  emergency: { stationName: "TO_CONFIRM", stationLatLon: [0, 0], thresholdMin: 2, respectOneway: true },
+  emergency: {
+    stationName: "TO_CONFIRM",
+    stationLatLon: [0, 0],
+    thresholdMin: 2,
+    respectOneway: true,
+  },
   publicContact: { phone: "TO_CONFIRM" },
 };
 
@@ -139,7 +144,12 @@ describe("T-03 fetch-osm and fetch-ban (REQ-NET-01, REQ-NET-09)", () => {
         elements: [
           { type: "node", id: 1, lon: 2.7, lat: 48.15 },
           { type: "node", id: 2, lon: 2.702, lat: 48.15 },
-          { type: "way", id: 10, nodes: [1, 2], tags: { highway: "residential", name: "Rue Test" } },
+          {
+            type: "way",
+            id: 10,
+            nodes: [1, 2],
+            tags: { highway: "residential", name: "Rue Test" },
+          },
         ],
       };
 

@@ -66,7 +66,13 @@ const SAMPLE_OSM: OsmRawData = {
     { type: "node", id: 4, lon: 2.7, lat: 48.153 },
     { type: "node", id: 5, lon: 2.702, lat: 48.152 },
     { type: "node", id: 6, lon: 2.704, lat: 48.152 },
-    { type: "node", id: 20, lon: 2.7002, lat: 48.1501, tags: { amenity: "townhall", name: "Mairie" } },
+    {
+      type: "node",
+      id: 20,
+      lon: 2.7002,
+      lat: 48.1501,
+      tags: { amenity: "townhall", name: "Mairie" },
+    },
     {
       type: "way",
       id: 100,

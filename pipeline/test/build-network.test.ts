@@ -15,7 +15,12 @@ const CONFIG: CommuneConfig = {
   timezone: "Europe/Paris",
   defaultSpeeds: { urban: 50, rural: 80, residential: 30, living_street: 20, service: 20 },
   hgvLimits: { minWidthM: 3.5, minWeightT: 19, minHeightM: 4.0 },
-  emergency: { stationName: "TO_CONFIRM", stationLatLon: [0, 0], thresholdMin: 2, respectOneway: true },
+  emergency: {
+    stationName: "TO_CONFIRM",
+    stationLatLon: [0, 0],
+    thresholdMin: 2,
+    respectOneway: true,
+  },
   publicContact: { phone: "TO_CONFIRM" },
 };
 
@@ -180,8 +185,8 @@ describe("T-04 build-network, snap-addresses, places, gateways", () => {
     const rueDuMarche = built.network.sections.find((s) => s.name === "Rue du Marché");
     expect(rueDuMarche).toBeDefined();
     expect(rueDuMarche!.edgeIds).toHaveLength(2);
-    const marchEdges = rueDuMarche!.edgeIds.map(
-      (id) => built.network.edges.find((e) => e.id === id)!,
+    const marchEdges = rueDuMarche!.edgeIds.map((id) =>
+      built.network.edges.find((e) => e.id === id)!,
     );
     const forwardEdge = marchEdges.find((e) => e.forward)!;
     const backwardEdge = marchEdges.find((e) => !e.forward)!;

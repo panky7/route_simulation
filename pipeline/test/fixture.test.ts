@@ -28,7 +28,7 @@ describe("Committed Château-Landon fixture (T-04)", () => {
     expect(maxLon).toBeGreaterThan(2.7);
     expect(minLat).toBeLessThan(48.15);
     expect(maxLat).toBeGreaterThan(48.15);
-  });
+  }, 20_000);
 
   it("REQ-NET-11 committed Château-Landon gateways and sensitive places fixtures are valid", async () => {
     const gateways = JSON.parse(

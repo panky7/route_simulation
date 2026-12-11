@@ -20,8 +20,7 @@ export function haversineM(lon1: number, lat1: number, lon2: number, lat2: numbe
   const rLat2 = lat2 * DEG_TO_RAD;
   const sinHalfLat = Math.sin(dLat / 2);
   const sinHalfLon = Math.sin(dLon / 2);
-  const a =
-    sinHalfLat * sinHalfLat + Math.cos(rLat1) * Math.cos(rLat2) * sinHalfLon * sinHalfLon;
+  const a = sinHalfLat * sinHalfLat + Math.cos(rLat1) * Math.cos(rLat2) * sinHalfLon * sinHalfLon;
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
   return EARTH_RADIUS_M * c;
 }
@@ -294,8 +293,7 @@ export function bearingDeg(lon1: number, lat1: number, lon2: number, lat2: numbe
   const phi2 = lat2 * DEG_TO_RAD;
   const dLambda = (lon2 - lon1) * DEG_TO_RAD;
   const y = Math.sin(dLambda) * Math.cos(phi2);
-  const x =
-    Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
+  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLambda);
   const theta = Math.atan2(y, x) * RAD_TO_DEG;
   return (theta + 360) % 360;
 }

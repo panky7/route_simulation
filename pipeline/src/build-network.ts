@@ -596,7 +596,9 @@ export function buildNetwork(input: BuildNetworkInput): BuildNetworkOutput {
 /**
  * Helper to look up OSM node element coordinates safely (exported for places/tests).
  */
-export function indexOsmNodes(elements: readonly (OsmNodeElement | OsmWayElement | OsmRelationElement)[]): Map<number, [number, number]> {
+export function indexOsmNodes(
+  elements: readonly (OsmNodeElement | OsmWayElement | OsmRelationElement)[],
+): Map<number, [number, number]> {
   const map = new Map<number, [number, number]>();
   for (const el of elements) {
     if (el.type === "node") {

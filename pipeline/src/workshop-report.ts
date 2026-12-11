@@ -1223,7 +1223,9 @@ export function generateWorkshopPack(input: WorkshopPackInput): WorkshopPackOutp
     mdLines.push("Tous les paramètres communaux sont confirmés.");
   } else {
     for (const p of placeholders) {
-      mdLines.push(`- [ ] **${p.label}** (\`${p.field}\` = \`${p.currentValue}\`)${NBSP}: ${p.question}`);
+      mdLines.push(
+        `- [ ] **${p.label}** (\`${p.field}\` = \`${p.currentValue}\`)${NBSP}: ${p.question}`,
+      );
     }
   }
 
@@ -1238,7 +1240,11 @@ export function generateWorkshopPack(input: WorkshopPackInput): WorkshopPackOutp
     }
   }
 
-  mdLines.push("", `## Rues avec limitations (poids, largeur, hauteur, poids lourds) (${communeLimited.length})`, "");
+  mdLines.push(
+    "",
+    `## Rues avec limitations (poids, largeur, hauteur, poids lourds) (${communeLimited.length})`,
+    "",
+  );
   if (communeLimited.length === 0) {
     mdLines.push("Aucune limitation recensée dans la commune.");
   } else {
@@ -1277,7 +1283,9 @@ export function generateWorkshopPack(input: WorkshopPackInput): WorkshopPackOutp
   } else {
     for (const a of report.unsnappedAddresses) {
       const dist = a.nearestDistanceM !== null ? formatDistanceFr(a.nearestDistanceM) : "inconnue";
-      mdLines.push(`- [ ] **${`${a.number} ${a.street}`.trim()}** (voie la plus proche${NBSP}: ${dist})`);
+      mdLines.push(
+        `- [ ] **${`${a.number} ${a.street}`.trim()}** (voie la plus proche${NBSP}: ${dist})`,
+      );
     }
   }
 
@@ -1321,7 +1329,12 @@ export function generateWorkshopPack(input: WorkshopPackInput): WorkshopPackOutp
 export async function writeWorkshopPack(
   input: WorkshopPackInput,
   reportsDir: string,
-): Promise<{ htmlPath: string; mdPath: string; geojsonPath: string; outputs: WorkshopPackOutputs }> {
+): Promise<{
+  htmlPath: string;
+  mdPath: string;
+  geojsonPath: string;
+  outputs: WorkshopPackOutputs;
+}> {
   const outputs = generateWorkshopPack(input);
   const htmlPath = `${reportsDir}/atelier-verification-donnees.html`;
   const mdPath = `${reportsDir}/atelier-verification-donnees.md`;
@@ -1368,7 +1381,9 @@ if (isEntrypoint) {
       ),
     )
     .then((ws) => {
-      console.log(`[workshop] Generated:\n  - ${ws.htmlPath}\n  - ${ws.mdPath}\n  - ${ws.geojsonPath}`);
+      console.log(
+        `[workshop] Generated:\n  - ${ws.htmlPath}\n  - ${ws.mdPath}\n  - ${ws.geojsonPath}`,
+      );
     })
     .catch((err: unknown) => {
       console.error(err);

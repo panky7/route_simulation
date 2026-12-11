@@ -158,11 +158,7 @@ export async function runBuildPipeline(paths: PipelinePaths): Promise<RunBuildRe
     writeFile(resolve(paths.buildDir, "gateways.json"), JSON.stringify(gateways, null, 2), "utf8"),
     writeFile(resolve(paths.buildDir, "report.json"), JSON.stringify(report, null, 2), "utf8"),
     // Committed engine test fixture (M0 T-04 -> M1 golden tests)
-    writeFile(
-      resolve(paths.fixtureDir, "chateau-landon.network.json"),
-      networkJson,
-      "utf8",
-    ),
+    writeFile(resolve(paths.fixtureDir, "chateau-landon.network.json"), networkJson, "utf8"),
     writeFile(
       resolve(paths.fixtureDir, "chateau-landon.places.json"),
       JSON.stringify(places, null, 2),
@@ -205,7 +201,9 @@ async function main(): Promise<void> {
     const localBoundaryPath = process.argv.find((a) => a.startsWith("--boundary="))?.split("=")[1];
     const localBanPath = process.argv.find((a) => a.startsWith("--ban="))?.split("=")[1];
 
-    console.log(`[fetch-osm] Fetching OSM data for ${config.name} (INSEE ${config.insee}, +${config.bufferKm} km)...`);
+    console.log(
+      `[fetch-osm] Fetching OSM data for ${config.name} (INSEE ${config.insee}, +${config.bufferKm} km)...`,
+    );
     const osmRes = await fetchOsmData({
       config,
       rawOsmPath: paths.rawOsmPath,

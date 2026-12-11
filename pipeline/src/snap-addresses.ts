@@ -11,12 +11,7 @@ import {
   projectPointOntoPolyline,
   SpatialGridIndex,
 } from "./geo.js";
-import type {
-  Address,
-  NetworkBuild,
-  Section,
-  UnsnappedAddressReport,
-} from "./types.js";
+import type { Address, NetworkBuild, Section, UnsnappedAddressReport } from "./types.js";
 
 export const MAX_SNAP_DISTANCE_M = 80;
 

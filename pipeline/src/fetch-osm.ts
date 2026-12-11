@@ -371,9 +371,7 @@ export async function fetchOsmData(options: FetchOsmOptions): Promise<FetchOsmRe
 
   if (options.source === "geofabrik-file") {
     if (!options.localOsmJsonPath || !options.localBoundaryPath) {
-      throw new Error(
-        "Geofabrik file mode requires both localOsmJsonPath and localBoundaryPath.",
-      );
+      throw new Error("Geofabrik file mode requires both localOsmJsonPath and localBoundaryPath.");
     }
     const boundaryRaw = await readFile(options.localBoundaryPath, "utf8");
     boundary = JSON.parse(boundaryRaw) as CommuneBoundaryGeoJson;

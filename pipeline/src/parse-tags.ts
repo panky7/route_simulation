@@ -96,9 +96,7 @@ export function parseDirection(tags: Readonly<Record<string, string>>): Directio
     forward = true;
     backward = false;
     directionNote =
-      junction === "roundabout"
-        ? "Sens unique (giratoire)"
-        : "Sens unique (carrefour circulaire)";
+      junction === "roundabout" ? "Sens unique (giratoire)" : "Sens unique (carrefour circulaire)";
   } else if (highway === "motorway" || highway === "motorway_link") {
     // data-model.md §3.1 Row 6: `highway=motorway` / `motorway_link` (no `oneway` tag) -> forward only.
     forward = true;
@@ -197,12 +195,7 @@ export function parseAccess(tags: Readonly<Record<string, string>>): EdgeAllow {
  * Used to filter out completely non-drivable ways per REQ-NET-02.
  */
 export function isAnyMotorVehicleAllowed(allow: EdgeAllow): boolean {
-  return (
-    allow.car !== "no" ||
-    allow.hgv !== "no" ||
-    allow.bus !== "no" ||
-    allow.emergency !== "no"
-  );
+  return allow.car !== "no" || allow.hgv !== "no" || allow.bus !== "no" || allow.emergency !== "no";
 }
 
 /**

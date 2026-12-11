@@ -106,13 +106,7 @@ export type Address = {
 };
 
 export type PlaceKind =
-  | "ecole"
-  | "ehpad"
-  | "medecin"
-  | "pharmacie"
-  | "arret_bus"
-  | "mairie"
-  | "autre";
+  "ecole" | "ehpad" | "medecin" | "pharmacie" | "arret_bus" | "mairie" | "autre";
 
 export type Place = {
   id: string;
@@ -240,10 +234,7 @@ export type CommuneBoundaryGeoJson = {
 };
 
 export type DataWarningKind =
-  | "oneway_reversible"
-  | "conditional_tag"
-  | "maxheight_special"
-  | "carriageway_narrow";
+  "oneway_reversible" | "conditional_tag" | "maxheight_special" | "carriageway_narrow";
 
 export type DataWarning = {
   kind: DataWarningKind;
