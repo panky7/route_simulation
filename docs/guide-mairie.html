@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guide pratique — Déviation (Mairie de Château-Landon)</title>
+    <style>
+      :root {
+        --c-stone: #e8ebe8;
+        --c-paper: #f8f9f7;
+        --c-slate: #1e2a36;
+        --c-slate-2: #4a5664;
+        --c-line: #d2d7d3;
+        --c-yellow: #ffc400;
+        --c-red: #d3122b;
+        --c-green: #2f7a4f;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--c-stone);
+        color: var(--c-slate);
+        font-family:
+          "Atkinson Hyperlegible Next",
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        font-size: 10.5pt;
+        line-height: 1.45;
+      }
+
+      .page {
+        max-width: 210mm;
+        margin: 16px auto;
+        padding: 16mm 16mm 14mm;
+        background: var(--c-paper);
+        border: 1px solid var(--c-line);
+      }
+
+      .page-break {
+        page-break-before: always;
+        break-before: page;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+        border-bottom: 2px solid var(--c-slate);
+      }
+
+      .sign-badge {
+        display: inline-block;
+        background: var(--c-yellow);
+        color: var(--c-slate);
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 2px solid var(--c-slate);
+        font-size: 11pt;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 18pt;
+        line-height: 1.15;
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        color: var(--c-slate-2);
+        font-size: 9.5pt;
+      }
+
+      h2 {
+        margin: 14px 0 6px;
+        font-size: 12pt;
+        border-bottom: 1px solid var(--c-line);
+        padding-bottom: 3px;
+      }
+
+      ol,
+      ul {
+        margin: 4px 0 10px;
+        padding-left: 18px;
+      }
+
+      li {
+        margin-bottom: 4px;
+      }
+
+      .rule-red {
+        border-left: 4px solid var(--c-red);
+        padding: 6px 10px;
+        margin: 8px 0;
+        background: #ffffff;
+      }
+
+      .rule-yellow {
+        border-left: 4px solid var(--c-yellow);
+        padding: 6px 10px;
+        margin: 8px 0;
+        background: #ffffff;
+      }
+
+      .rule-green {
+        border-left: 4px solid var(--c-green);
+        padding: 6px 10px;
+        margin: 8px 0;
+        background: #ffffff;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 10px;
+        font-size: 9.5pt;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 5px 8px;
+        border-bottom: 1px solid var(--c-line);
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--c-slate-2);
+        font-weight: 600;
+      }
+
+      footer {
+        margin-top: 16px;
+        padding-top: 8px;
+        border-top: 1px solid var(--c-line);
+        font-size: 8.5pt;
+        color: var(--c-slate-2);
+      }
+
+      @media print {
+        body {
+          background: #ffffff;
+        }
+        .page {
+          margin: 0;
+          padding: 0;
+          border: none;
+          max-width: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page">
+      <header>
+        <div>
+          <h1>Guide pratique — Déviation</h1>
+          <p class="subtitle">
+            Mairie de Château-Landon (77570) · Secrétariat et services techniques
+          </p>
+        </div>
+        <span class="sign-badge">Page 1 / 2</span>
+      </header>
+
+      <h2>1. Se connecter sans mot de passe</h2>
+      <ol>
+        <li>Ouvrez <strong>Connexion</strong> et saisissez votre adresse e-mail de la mairie.</li>
+        <li>
+          Cliquez sur <strong>Recevoir un lien de connexion</strong> puis ouvrez le lien reçu par
+          e-mail (valable <strong>15 minutes</strong>).
+        </li>
+        <li>
+          Votre session reste ouverte <strong>12 heures</strong> sans inactivité. Les comptes sont
+          créés par l'administrateur.
+        </li>
+      </ol>
+
+      <h2>2. Créer ou dupliquer un événement</h2>
+      <ul>
+        <li>
+          Depuis <strong>Événements</strong>, cliquez sur <strong>Nouvel événement</strong> (nom,
+          type, organisateur, dates, description).
+        </li>
+        <li>
+          Pour un événement récurrent, ouvrez un événement passé ou un <strong>Modèle</strong> et
+          cliquez sur <strong>Dupliquer</strong> : les rues fermées, panneaux modifiés et notes de
+          retour d'expérience sont copiés.
+        </li>
+      </ul>
+
+      <h2>3. Fermer des rues (étape « 1 Fermetures »)</h2>
+      <ul>
+        <li>
+          <strong>Souris</strong> : cliquez un tronçon pour le fermer ;
+          <strong>Maj + clic</strong> sur un second tronçon pour fermer tout l'axe entre les deux.
+        </li>
+        <li>
+          <strong>Clavier</strong> : saisissez le nom dans <strong>Rechercher une rue…</strong> puis
+          validez avec Entrée.
+        </li>
+        <li>
+          <strong>Options</strong> : horaires spécifiques, exceptions (<em
+            >riverains, secours, bus, livraisons</em
+          >), fermeture d'un seul sens ou fermeture partielle.
+        </li>
+        <li>
+          <strong>Annuler / Rétablir</strong> : <code>Ctrl+Z</code> / <code>Ctrl+Maj+Z</code> (20
+          actions). Enregistrement automatique toutes les 2 secondes.
+        </li>
+      </ul>
+
+      <h2>4. Calculer les déviations et traiter les alertes (étapes 2 et 3)</h2>
+      <p>
+        Cliquez sur le bouton jaune <strong>Calculer les déviations</strong>. Consultez les profils
+        <strong>Voiture</strong>, <strong>Poids lourd / bus</strong> et <strong>Secours</strong>,
+        puis traitez les alertes :
+      </p>
+      <div class="rule-red">
+        <strong>Alertes bloquantes</strong> : itinéraire impossible, lieu sensible isolé ou accès
+        secours impossible. À corriger avant l'envoi en validation.
+      </div>
+      <div class="rule-yellow">
+        <strong>À vérifier</strong> : gabarit poids lourd, largeur inconnue, temps d'accès secours
+        allongé ou route départementale (<code>D…</code>). Cochez <strong>Vérifié</strong> avec un
+        commentaire après contrôle terrain.
+      </div>
+    </section>
+
+    <section class="page page-break">
+      <header>
+        <div>
+          <h1>Panneaux, validation et publication</h1>
+          <p class="subtitle">Mairie de Château-Landon (77570) · Guide pratique</p>
+        </div>
+        <span class="sign-badge">Page 2 / 2</span>
+      </header>
+
+      <h2>5. Ajuster le plan de signalisation (étape « 4 Panneaux »)</h2>
+      <p>
+        Les panneaux <em>Route barrée</em>, <em>Déviation</em>, <em>Rappel déviation</em> et
+        <em>Information préalable</em> sont numérotés automatiquement. Vous pouvez déplacer,
+        renommer, supprimer ou ajouter un panneau : vos choix sont conservés après recalcul.
+      </p>
+
+      <h2>6. Circuit de validation et rôles</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Rôle</th>
+            <th>Actions autorisées</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Lecteur</strong> (services techniques)</td>
+            <td>
+              Consulter les événements, télécharger les plans PDF/PNG et les listes de panneaux.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Éditeur</strong> (secrétariat)</td>
+            <td>
+              Créer, modifier, dupliquer un événement, envoyer pour validation, publier après
+              validation, gérer les corrections locales.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Valideur</strong> (maire / adjoint)</td>
+            <td>
+              Valider sur la synthèse une page ou renvoyer en brouillon avec un commentaire
+              obligatoire.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Administrateur</strong></td>
+            <td>
+              Gérer les comptes, réglages (caserne, seuils, lieux sensibles, entrées de commune) et
+              lancer l'actualisation des données.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="rule-green">
+        <strong>Important :</strong> toute modification après validation repasse l'événement en
+        <em>brouillon</em> et demande une nouvelle validation.
+      </div>
+
+      <h2>7. Publier et exporter pour l'arrêté municipal</h2>
+      <ul>
+        <li>
+          <strong>Page publique</strong> (<code>/evenements/&lt;slug&gt;</code>) : accessible sur
+          téléphone sans compte, avec l'outil <em>« Mon adresse est-elle concernée ? »</em>, le
+          fichier agenda <code>.ics</code> et le <strong>QR code</strong> à imprimer.
+        </li>
+        <li>
+          <strong>Exports</strong> : PDF A4/A3 paysage (lisible en noir et blanc), PNG haute
+          définition, GeoJSON, liste des panneaux PDF et CSV (version et date d'export incluses).
+        </li>
+        <li>
+          <strong>Après l'événement</strong> : ajoutez vos notes de
+          <em>retour d'expérience</em> pour faciliter la prochaine édition.
+        </li>
+      </ul>
+
+      <h2>8. Corrections locales et données OpenStreetMap</h2>
+      <p>
+        Si un sens unique ou une limitation diffère du terrain, enregistrez une
+        <strong>Correction locale</strong> (onglet <em>Corrections</em>). Elle prime immédiatement
+        sur OpenStreetMap et survit aux mises à jour mensuelles.
+      </p>
+
+      <footer>
+        Document d'information préparé par la mairie. Seul l'arrêté municipal signé fait foi.<br />
+        Données cartographiques © les contributeurs d'OpenStreetMap (ODbL) · Base Adresse Nationale
+        (Licence Ouverte 2.0).
+      </footer>
+    </section>
+  </body>
+</html>

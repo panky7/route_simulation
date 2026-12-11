@@ -1,0 +1,112 @@
+# Déviation — Château-Landon (77570)
+# Déploiement recommandé : VPS hébergé en France ou dans l'Union européenne
+# (ex. OVHcloud Gravelines/Strasbourg ou Scaleway Paris) — REQ-NFR-05.
+# HTTPS automatique + HSTS via Caddy — REQ-SEC-03.
+# Sauvegarde quotidienne SQLite (rétention 30 jours + copie hors site UE) — REQ-SEC-05.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TZ: Europe/Paris
+      ORIGIN: ${ORIGIN:-https://deviation.chateau-landon.fr}
+      DATABASE_PATH: /var/lib/deviation/db/deviation.sqlite
+      DATA_DIR: /var/lib/deviation/data
+      BACKUP_DIR: /var/lib/deviation/backups
+      OFFSITE_BACKUP_DIR: ${OFFSITE_BACKUP_DIR:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-ne-pas-repondre@chateau-landon.fr}
+      ADMIN_ALERT_EMAIL: ${ADMIN_ALERT_EMAIL:-}
+    volumes:
+      - deviation_db:/var/lib/deviation/db
+      - deviation_data:/var/lib/deviation/data
+      - deviation_backups:/var/lib/deviation/backups
+    expose:
+      - "3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-deviation.chateau-landon.fr}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  cron:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      TZ: Europe/Paris
+      DATABASE_PATH: /var/lib/deviation/db/deviation.sqlite
+      DATA_DIR: /var/lib/deviation/data
+      BACKUP_DIR: /var/lib/deviation/backups
+      OFFSITE_BACKUP_DIR: ${OFFSITE_BACKUP_DIR:-}
+      BACKUP_RETENTION_DAYS: "30"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      ADMIN_ALERT_EMAIL: ${ADMIN_ALERT_EMAIL:-}
+    volumes:
+      - deviation_db:/var/lib/deviation/db
+      - deviation_data:/var/lib/deviation/data
+      - deviation_backups:/var/lib/deviation/backups
+    # Nightly SQLite backup (02:00 Europe/Paris, 30-day retention, REQ-SEC-05)
+    # and monthly OSM/BAN pipeline refresh (1st of month 03:00, REQ-NET-06).
+    command:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          HM=$$(date +%H:%M)
+          DOM=$$(date +%d)
+          if [ "$$HM" = "02:00" ]; then
+            pnpm exec tsx scripts/backup-db.ts --db "$$DATABASE_PATH" --out "$$BACKUP_DIR" --retention 30 || echo "[cron] backup failed" >&2
+            sleep 61
+          elif [ "$$DOM" = "01" ] && [ "$$HM" = "03:00" ]; then
+            pnpm --filter @deviation/pipeline build:network || echo "[cron] pipeline refresh failed" >&2
+            sleep 61
+          else
+            sleep 30
+          fi
+        done
+
+volumes:
+  deviation_db:
+  deviation_data:
+  deviation_backups:
+  caddy_data:
+  caddy_config:

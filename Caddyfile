@@ -1,0 +1,21 @@
+{$DOMAIN:deviation.chateau-landon.fr} {
+	encode zstd gzip
+
+	header {
+		# HTTPS forcé avec HSTS (REQ-SEC-03)
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	@immutable {
+		path /_app/immutable/* /tiles/* /fonts/*
+	}
+	header @immutable Cache-Control "public, max-age=2592000, immutable"
+
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-Proto https
+	}
+}

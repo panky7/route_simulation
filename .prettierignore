@@ -9,5 +9,6 @@ packages/engine/test/fixtures
 data
 coverage
 pnpm-lock.yaml
+apps/web/drizzle/meta
 specs
 LICENSE

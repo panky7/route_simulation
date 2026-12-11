@@ -32,6 +32,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Format check
+        run: pnpm format:check
+
       - name: Typecheck
         run: pnpm typecheck
 
@@ -41,5 +44,5 @@ jobs:
       - name: Contrast check (WCAG 2.1 AA)
         run: pnpm check:contrast
 
-      - name: Spec traceability (M0 & M1)
-        run: pnpm spec:trace --milestone M0 && pnpm spec:trace --milestone M1
+      - name: Spec traceability (all Must requirements)
+        run: pnpm spec:trace --strict-tests

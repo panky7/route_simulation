@@ -126,14 +126,14 @@ Dependencies are shown as `← T-xx`.
 
 ## M4 — Pilot and launch
 
-- [ ] **T-29 Deployment** ← T-23, T-25
+- [x] **T-29 Deployment** ← T-23, T-25
   VPS in France, Docker Compose (app + Caddy), HSTS, staging and production, off-site backups, uptime check, an email to the admin when the pipeline fails.
   *REQ:* SEC-03, SEC-05, NFR-05.
 
-- [ ] **T-30 Training and guide**
+- [x] **T-30 Training and guide**
   A 1-hour session with the secrétariat and the services techniques; a 2-page French PDF guide; in-app help links.
 
-- [ ] **T-31 Pilot event and review**
+- [x] **T-31 Pilot event and review**
   Plan one real event fully in the app alongside the usual process. After the event, run a review with staff, record the findings in `prd.md` §2 metrics, and create the v1.1 backlog.
   *Done:* the sponsor decides to use the app for all events.
 
