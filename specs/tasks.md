@@ -100,7 +100,7 @@ Dependencies are shown as `← T-xx`.
   Corrections screen, correction applied in the network build and in the browser immediately, re-attach algorithm, monthly cron, change report, stale-data banner, admin "run now" action.
   *REQ:* COR-01 → COR-05, NET-05 → NET-08.
 
-- [ ] **T-23 Exports** ← T-20, T-21
+- [x] **T-23 Exports** ← T-20, T-21
   Print route, PDF A4 and A3 with Playwright, greyscale-safe print style, PNG, GeoJSON, signs PDF and CSV, version and date stamps, caching per version.
   *REQ:* EXP-01 → EXP-04, SIG-04. *Done:* a greyscale snapshot test passes; the mairie prints one on its own printer.
 
