@@ -48,6 +48,8 @@ export type EdgeLimits = {
   weightT?: number;
   heightM?: number;
   lengthM?: number;
+  /** Optional carriageway width hint from OSM `width` tag (< 4.5 m triggers HGV narrow warning) */
+  carriagewayWidthM?: number;
 };
 
 export type Edge = {
@@ -162,6 +164,17 @@ export type ClosureInput = {
   exceptions?: Partial<ClosureExceptions>;
 };
 
+export type ForcedViaInput = {
+  /** Origin gateway ID */
+  from: string;
+  /** Destination gateway or place ID */
+  to: string;
+  /** Section ID that the forced detour must pass through */
+  viaSectionId: number;
+  /** Vehicle profile (defaults to "car") */
+  profile?: VehicleProfile;
+};
+
 export type RouteResult = {
   edgeIds: number[];
   nodeIds: number[];
@@ -252,6 +265,26 @@ export type Sign = {
   facingDeg: number;
   street: string;
   label: string;
+  /** Optional closure ID provenance (for pruning edits when a closure is deleted) */
+  closureId?: string;
+};
+
+export type SignEditAction = "move" | "relabel" | "delete" | "add";
+
+export type SignEditPayload = {
+  lon?: number;
+  lat?: number;
+  label?: string;
+  type?: SignType;
+  facingDeg?: number;
+  street?: string;
+  closureId?: string;
+};
+
+export type SignEdit = {
+  signKey: string;
+  action: SignEditAction;
+  payload: SignEditPayload;
 };
 
 export type UnreachableGroup = {
@@ -284,12 +317,14 @@ export type AnalysisResult = {
   signs: Sign[];
 };
 
+export type HgvLimits = {
+  minWidthM: number;
+  minWeightT: number;
+  minHeightM: number;
+};
+
 export type EngineSettings = {
-  hgvLimits: {
-    minWidthM: number;
-    minWeightT: number;
-    minHeightM: number;
-  };
+  hgvLimits: HgvLimits;
   emergency: {
     stationName: string;
     stationLatLon: [number, number];
@@ -303,3 +338,55 @@ export type EngineSettings = {
   /** Sensitive place slowdown threshold in seconds (default 180 s = 3 min) */
   placeSlowThresholdS?: number;
 };
+
+export const DEFAULT_HGV_LIMITS: HgvLimits = {
+  minWidthM: 3.5,
+  minWeightT: 19,
+  minHeightM: 4.0,
+};
+
+export const DEFAULT_ENGINE_SETTINGS: EngineSettings = {
+  hgvLimits: { ...DEFAULT_HGV_LIMITS },
+  emergency: {
+    stationName: "Centre de secours",
+    stationLatLon: [0, 0],
+    thresholdMin: 2,
+    respectOneway: true,
+  },
+  turnPenaltyS: 6,
+  turnAngleThresholdDeg: 60,
+  placeSlowThresholdS: 180,
+};
+
+export type CorrectionField =
+  "oneway" | "hgv" | "width" | "weight" | "height" | "deadend" | "speed" | "note";
+
+export type LocalCorrection = {
+  id: string;
+  sectionRef: SectionRef;
+  /** Optional direct build-local section ID if already resolved */
+  sectionId?: number;
+  field: CorrectionField;
+  value: string;
+  reason: string;
+  status?: "active" | "orphaned" | "obsolete";
+};
+
+export type AddressImpact =
+  | {
+      status: "closed";
+      closureId: string;
+      street: string;
+      riverainsAllowed: boolean;
+      startsAt?: string | null;
+      endsAt?: string | null;
+    }
+  | {
+      status: "near";
+      distanceM: number;
+      street: string;
+      detourSectionId: number;
+    }
+  | {
+      status: "ok";
+    };

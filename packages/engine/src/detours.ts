@@ -7,31 +7,45 @@ import {
   buildShortestPathTree,
   DEFAULT_TURN_ANGLE_THRESHOLD_DEG,
   DEFAULT_TURN_PENALTY_S,
+  findRouteVia,
   SearchScratch,
   type RouteOptions,
 } from "./astar.js";
-import { buildRoutingGraph, resolveBlockedEdges, type RoutingGraph } from "./graph.js";
+import {
+  buildEmergencyContraflowGraph,
+  buildRoutingGraph,
+  resolveBlockedEdges,
+  type RoutingGraph,
+} from "./graph.js";
 import type {
   ClosureInput,
   Detour,
+  ForcedViaInput,
   Gateway,
+  HgvLimits,
   HighwayClass,
   LoadLevel,
   NetworkBuild,
   NoRoutePair,
   Place,
   ProfileResult,
+  RouteResult,
   SectionLoad,
   VehicleProfile,
 } from "./types.js";
 
 export type ComputeDetoursOptions = {
   profile?: VehicleProfile;
+  hgvLimits?: HgvLimits;
+  /** For emergency profile: whether to respect one-way streets (default true per ADR-008) */
+  respectOneway?: boolean;
   turnPenaltyS?: number;
   turnAngleThresholdDeg?: number;
   respectTurnRestrictions?: boolean;
   /** Whether to include gateway -> sensitive place pairs (default true) */
   includePlaces?: boolean;
+  /** Optional forced via-points (`imposer un itinéraire`, REQ-DEV-08) */
+  forcedVias?: readonly ForcedViaInput[];
 };
 
 /**
@@ -70,14 +84,14 @@ export function roundMinutesToHalf(seconds: number): number {
   return Math.round((seconds / 60) * 2) / 2;
 }
 
-function effectiveGatewayWeight(gateway: Gateway): number {
+export function effectiveGatewayWeight(gateway: Gateway): number {
   if (Number.isFinite(gateway.weight) && gateway.weight > 0) {
     return gateway.weight;
   }
   return gatewayClassWeight(gateway.roadClass);
 }
 
-function isRoutingGraph(value: RoutingGraph | NetworkBuild): value is RoutingGraph {
+export function isRoutingGraph(value: RoutingGraph | NetworkBuild): value is RoutingGraph {
   return "adjOffsets" in value && "edgeFromIdx" in value;
 }
 
@@ -86,7 +100,8 @@ function isRoutingGraph(value: RoutingGraph | NetworkBuild): value is RoutingGra
  * - all ordered pairs (a, b) of enabled gateways
  * - all (gateway -> place) pairs (unless `includePlaces: false`)
  *
- * Also computes the qualitative diverted-traffic load index per section.
+ * Also applies any forced via-points (`REQ-DEV-08`) and computes the qualitative
+ * diverted-traffic load index per section (`REQ-DEV-04`).
  */
 export function computeProfileDetours(
   graphOrNetwork: RoutingGraph | NetworkBuild,
@@ -95,12 +110,31 @@ export function computeProfileDetours(
   closures: readonly ClosureInput[],
   options: ComputeDetoursOptions = {},
 ): ProfileResult {
-  const graph = isRoutingGraph(graphOrNetwork) ? graphOrNetwork : buildRoutingGraph(graphOrNetwork);
+  const baseGraph = isRoutingGraph(graphOrNetwork)
+    ? graphOrNetwork
+    : buildRoutingGraph(graphOrNetwork);
   const profile = options.profile ?? "car";
   const includePlaces = options.includePlaces ?? true;
+  const respectOneway = options.respectOneway ?? true;
+
+  const graph =
+    profile === "emergency" && !respectOneway
+      ? buildEmergencyContraflowGraph(baseGraph)
+      : baseGraph;
 
   const resolved = resolveBlockedEdges(graph, closures, profile);
-  if (resolved.blockedEdgeIds.size === 0) {
+
+  // Index any forced via-points targeting this profile
+  const forcedViaMap = new Map<string, number>();
+  if (options.forcedVias) {
+    for (const fv of options.forcedVias) {
+      if ((fv.profile ?? "car") === profile) {
+        forcedViaMap.set(`${fv.from}::${fv.to}`, fv.viaSectionId);
+      }
+    }
+  }
+
+  if (resolved.blockedEdgeIds.size === 0 && forcedViaMap.size === 0) {
     return { detours: [], noRoute: [], load: [] };
   }
 
@@ -118,6 +152,7 @@ export function computeProfileDetours(
 
   const baseOpts: RouteOptions = {
     profile,
+    hgvLimits: options.hgvLimits,
     turnPenaltyS: options.turnPenaltyS ?? DEFAULT_TURN_PENALTY_S,
     turnAngleThresholdDeg: options.turnAngleThresholdDeg ?? DEFAULT_TURN_ANGLE_THRESHOLD_DEG,
     respectTurnRestrictions: options.respectTurnRestrictions ?? true,
@@ -135,6 +170,8 @@ export function computeProfileDetours(
   const detours: Detour[] = [];
   const noRoute: NoRoutePair[] = [];
   const rawLoadBySection = new Map<number, number>();
+  const baselineMark = new Uint32Array(graph.edgeCount);
+  let markGen = 0;
 
   for (const origin of enabledGateways) {
     const tree0 = buildShortestPathTree(graph, origin.nodeId, baseOpts, scratchBaseline);
@@ -147,14 +184,22 @@ export function computeProfileDetours(
       if (dest.id === origin.id || dest.nodeId === origin.nodeId) {
         continue;
       }
-      if (tree0.touchesBlockedEdgeToNode(dest.nodeId, resolved.blockedEdgeIndices)) {
+      const pairKey = `${origin.id}::${dest.id}`;
+      if (
+        forcedViaMap.has(pairKey) ||
+        tree0.touchesBlockedEdgeToNode(dest.nodeId, resolved.blockedEdgeIndices)
+      ) {
         affectedGateways.push(dest);
       }
     }
 
     const affectedPlaces: Place[] = [];
     for (const place of validPlaces) {
-      if (tree0.touchesBlockedEdgeToSection(place.sectionId, resolved.blockedEdgeIndices)) {
+      const pairKey = `${origin.id}::${place.id}`;
+      if (
+        forcedViaMap.has(pairKey) ||
+        tree0.touchesBlockedEdgeToSection(place.sectionId, resolved.blockedEdgeIndices)
+      ) {
         affectedPlaces.push(place);
       }
     }
@@ -171,7 +216,15 @@ export function computeProfileDetours(
       const p0 = tree0.getRouteToNode(dest.nodeId);
       if (!p0) continue;
 
-      const p1 = tree1 ? tree1.getRouteToNode(dest.nodeId) : null;
+      const pairKey = `${origin.id}::${dest.id}`;
+      const viaSectionId = forcedViaMap.get(pairKey);
+      let p1: RouteResult | null;
+      if (viaSectionId !== undefined) {
+        p1 = findRouteVia(graph, origin.nodeId, viaSectionId, dest.nodeId, closedOpts);
+      } else {
+        p1 = tree1 ? tree1.getRouteToNode(dest.nodeId) : null;
+      }
+
       if (!p1) {
         noRoute.push({ from: origin.id, to: dest.id });
         continue;
@@ -189,14 +242,41 @@ export function computeProfileDetours(
       });
 
       const pairWeight = originWeight * effectiveGatewayWeight(dest);
-      accumulateDivertedLoad(graph, p0.edgeIds, p1.edgeIds, pairWeight, rawLoadBySection);
+      markGen = accumulateDivertedLoad(
+        graph,
+        p0.edgeIds,
+        p1.edgeIds,
+        pairWeight,
+        rawLoadBySection,
+        baselineMark,
+        markGen,
+      );
     }
 
     for (const place of affectedPlaces) {
       const p0 = tree0.getRouteToSection(place.sectionId);
       if (!p0) continue;
 
-      const p1 = tree1 ? tree1.getRouteToSection(place.sectionId) : null;
+      const pairKey = `${origin.id}::${place.id}`;
+      const viaSectionId = forcedViaMap.get(pairKey);
+      let p1: RouteResult | null = null;
+      if (viaSectionId !== undefined) {
+        // Route via forced section to an endpoint of place's section
+        const placeSecIdx = graph.sectionIdToIdx.get(place.sectionId);
+        if (placeSecIdx !== undefined) {
+          const edgeIndices = graph.sectionEdgeIndices[placeSecIdx]!;
+          for (let k = 0; k < edgeIndices.length; k++) {
+            const targetNodeId = graph.nodeIds[graph.edgeToIdx[edgeIndices[k]!]!]!;
+            const cand = findRouteVia(graph, origin.nodeId, viaSectionId, targetNodeId, closedOpts);
+            if (cand && (!p1 || cand.timeS < p1.timeS)) {
+              p1 = cand;
+            }
+          }
+        }
+      } else {
+        p1 = tree1 ? tree1.getRouteToSection(place.sectionId) : null;
+      }
+
       if (!p1) {
         noRoute.push({ from: origin.id, to: place.id });
         continue;
@@ -213,7 +293,15 @@ export function computeProfileDetours(
         deltaS,
       });
 
-      accumulateDivertedLoad(graph, p0.edgeIds, p1.edgeIds, originWeight, rawLoadBySection);
+      markGen = accumulateDivertedLoad(
+        graph,
+        p0.edgeIds,
+        p1.edgeIds,
+        originWeight,
+        rawLoadBySection,
+        baselineMark,
+        markGen,
+      );
     }
   }
 
@@ -247,20 +335,32 @@ function accumulateDivertedLoad(
   detourEdgeIds: readonly number[],
   weight: number,
   rawLoadBySection: Map<number, number>,
-): void {
-  const baselineSet = new Set<number>(baselineEdgeIds);
+  baselineMark: Uint32Array,
+  prevGen: number,
+): number {
+  let gen = prevGen + 1;
+  if (gen >= 0xffffffff) {
+    baselineMark.fill(0);
+    gen = 1;
+  }
+
+  for (let i = 0; i < baselineEdgeIds.length; i++) {
+    const idx = graph.edgeIdToIdx.get(baselineEdgeIds[i]!);
+    if (idx !== undefined) {
+      baselineMark[idx] = gen;
+    }
+  }
+
   for (let i = 0; i < detourEdgeIds.length; i++) {
-    const edgeId = detourEdgeIds[i]!;
-    if (baselineSet.has(edgeId)) {
+    const idx = graph.edgeIdToIdx.get(detourEdgeIds[i]!);
+    if (idx === undefined || baselineMark[idx] === gen) {
       continue;
     }
-    const edgeIdx = graph.edgeIdToIdx.get(edgeId);
-    if (edgeIdx === undefined) {
-      continue;
-    }
-    const sectionId = graph.edgeSectionId[edgeIdx]!;
+    const sectionId = graph.edgeSectionId[idx]!;
     rawLoadBySection.set(sectionId, (rawLoadBySection.get(sectionId) ?? 0) + weight);
   }
+
+  return gen;
 }
 
 /**

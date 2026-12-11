@@ -216,3 +216,83 @@ export function slicePolyline(
 
   return result;
 }
+
+/**
+ * Interpolate a [lon, lat] point at `distanceM` metres along a polyline (clamped to endpoints).
+ */
+export function pointAtDistanceAlongPolyline(
+  coords: readonly [number, number][],
+  distanceM: number,
+): [number, number] {
+  if (coords.length === 0) {
+    return [0, 0];
+  }
+  if (coords.length === 1 || distanceM <= 0) {
+    const first = coords[0]!;
+    return [first[0], first[1]];
+  }
+
+  let acc = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1]!;
+    const b = coords[i]!;
+    const segLen = haversineM(a[0], a[1], b[0], b[1]);
+    if (acc + segLen >= distanceM) {
+      const t = segLen > 1e-9 ? Math.max(0, Math.min(1, (distanceM - acc) / segLen)) : 0;
+      return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+    }
+    acc += segLen;
+  }
+
+  const last = coords[coords.length - 1]!;
+  return [last[0], last[1]];
+}
+
+/**
+ * Minimum geodesic distance in metres from [lon, lat] to a polyline of [lon, lat] coordinates.
+ */
+export function distancePointToPolylineM(
+  lon: number,
+  lat: number,
+  coords: readonly [number, number][],
+): number {
+  const first = coords[0];
+  if (!first) return Infinity;
+  if (coords.length === 1) {
+    return haversineM(lon, lat, first[0], first[1]);
+  }
+
+  const cosLat = Math.cos(lat * DEG_TO_RAD);
+  const mPerDegLat = 111_320;
+  const mPerDegLon = 111_320 * cosLat;
+
+  let bestDistSq = Infinity;
+  let bestLon = first[0];
+  let bestLat = first[1];
+
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1]!;
+    const b = coords[i]!;
+    const ax = (a[0] - lon) * mPerDegLon;
+    const ay = (a[1] - lat) * mPerDegLat;
+    const bx = (b[0] - lon) * mPerDegLon;
+    const by = (b[1] - lat) * mPerDegLat;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const segLenSq = dx * dx + dy * dy;
+    let t = 0;
+    if (segLenSq > 1e-12) {
+      t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / segLenSq));
+    }
+    const px = ax + t * dx;
+    const py = ay + t * dy;
+    const dSq = px * px + py * py;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestLon = a[0] + t * (b[0] - a[0]);
+      bestLat = a[1] + t * (b[1] - a[1]);
+    }
+  }
+
+  return haversineM(lon, lat, bestLon, bestLat);
+}

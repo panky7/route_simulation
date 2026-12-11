@@ -2,10 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  analyzeEvent,
   buildRoutingGraph,
+  checkAddressImpact,
   computeProfileDetours,
   findShortestSectionChain,
   resolveBlockedEdges,
+  type Address,
   type ClosureInput,
   type Gateway,
   type NetworkBuild,
@@ -25,6 +28,21 @@ const places = JSON.parse(
 ) as Place[];
 
 const graph = buildRoutingGraph(network);
+
+/** Synthesise realistic snapped addresses on town-centre Château-Landon sections for golden tests. */
+const sampleAddresses: Address[] = network.sections
+  .filter((s) => s.inCommune && s.name !== null)
+  .slice(0, 60)
+  .map((s, idx) => ({
+    banId: `ban-cl-${idx}`,
+    number: String(idx + 1),
+    street: s.name!,
+    streetNorm: s.name!.toLowerCase(),
+    lon: (s.ref.a[0] + s.ref.b[0]) / 2,
+    lat: (s.ref.a[1] + s.ref.b[1]) / 2,
+    sectionId: s.id,
+    edgeOffset: 0.5,
+  }));
 
 function verifyDetoursLegal(
   closures: ClosureInput[],
@@ -160,8 +178,103 @@ describe("Château-Landon golden scenarios and performance benchmark", () => {
     }
   });
 
-  it("REQ-DEV-06 computes car detours for 20 closures on Château-Landon in under 1500 ms", () => {
-    // Select 20 distinct drivable sections inside Château-Landon town centre (tertiary/secondary/residential)
+  it("REQ-IMP-01 REQ-IMP-03 REQ-IMP-05 REQ-IMP-06 REQ-EVT-10 REQ-SIG-01 REQ-PUB-03 full Château-Landon event analysis produces deterministic multi-profile detours, alerts, signs, and address impact", () => {
+    const placeDuMarcheIds = network.sections
+      .filter((s) => s.inCommune && s.name === "Place du Marché")
+      .map((s) => s.id);
+    const d7Section = network.sections.find(
+      (s) => s.inCommune && s.name === "Rue du Gâtinais" && s.ref_route === "D 7",
+    );
+    expect(d7Section).toBeDefined();
+
+    const closures: ClosureInput[] = [
+      {
+        id: "marche",
+        sectionIds: placeDuMarcheIds,
+        direction: "both",
+        exceptions: { riverains: false, secours: false, bus: false, livraisons: false },
+      },
+      {
+        id: "d7-acces",
+        sectionIds: [d7Section!.id],
+        direction: "both",
+        exceptions: { riverains: true, secours: true, bus: false, livraisons: false },
+      },
+    ];
+
+    const result1 = analyzeEvent({
+      network: graph,
+      gateways,
+      places,
+      addresses: sampleAddresses,
+      closures,
+      settings: {
+        emergency: {
+          stationName: "CIS Château-Landon",
+          stationLatLon: [48.150117, 2.704466],
+          thresholdMin: 2,
+          respectOneway: true,
+        },
+      },
+    });
+    const result2 = analyzeEvent({
+      network: graph,
+      gateways,
+      places,
+      addresses: sampleAddresses,
+      closures,
+      settings: {
+        emergency: {
+          stationName: "CIS Château-Landon",
+          stationLatLon: [48.150117, 2.704466],
+          thresholdMin: 2,
+          respectOneway: true,
+        },
+      },
+    });
+
+    // Strict determinism and stable SHA-256 inputHash
+    expect(result1.inputHash).toBe(result2.inputHash);
+    expect(result1.inputHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(result1).toEqual(result2);
+
+    // All three profiles computed
+    expect(result1.profiles.car.detours.length).toBeGreaterThan(0);
+    expect(result1.profiles.hgv.detours.length).toBeGreaterThan(0);
+    expect(result1.profiles.emergency.detours.length).toBeGreaterThan(0);
+
+    // Real Château-Landon alerts: blocking sensitive place (Pharmacie Centrale) + RD reminder (D 7)
+    expect(result1.alerts.some((a) => a.kind === "place" && a.severity === "bloquant")).toBe(true);
+    expect(result1.alerts.some((a) => a.kind === "rd" && a.severity === "a_verifier")).toBe(true);
+    // HGV detours in town centre raise hgv.unknown on residential streets without width
+    expect(result1.alerts.some((a) => a.kind === "hgv.unknown")).toBe(true);
+
+    // Proposed signage includes barree, deviation, and info signs numbered 1..N
+    expect(result1.signs.length).toBeGreaterThan(0);
+    expect(result1.signs.some((s) => s.type === "barree")).toBe(true);
+    expect(result1.signs.some((s) => s.type === "deviation")).toBe(true);
+    expect(result1.signs.some((s) => s.type === "info")).toBe(true);
+    expect(result1.signs.map((s) => s.number)).toEqual(result1.signs.map((_, i) => i + 1));
+
+    // Public address check on closed D 7 section returns closed + riverainsAllowed=true
+    const addrOnD7: Address = {
+      banId: "test-d7",
+      number: "12",
+      street: "Rue du Gâtinais",
+      streetNorm: "rue du gatinais",
+      lon: (d7Section!.ref.a[0] + d7Section!.ref.b[0]) / 2,
+      lat: (d7Section!.ref.a[1] + d7Section!.ref.b[1]) / 2,
+      sectionId: d7Section!.id,
+      edgeOffset: 0.5,
+    };
+    const impact = checkAddressImpact(addrOnD7, graph, closures, result1);
+    expect(impact.status).toBe("closed");
+    if (impact.status === "closed") {
+      expect(impact.riverainsAllowed).toBe(true);
+    }
+  });
+
+  it("REQ-DEV-06 computes full 3-profile analyzeEvent for 20 closures on Château-Landon in under 1500 ms", () => {
     const candidateSections = network.sections
       .filter(
         (s) =>
@@ -179,11 +292,19 @@ describe("Château-Landon golden scenarios and performance benchmark", () => {
     }));
 
     const startMs = performance.now();
-    const result = computeProfileDetours(graph, gateways, places, closures, { profile: "car" });
+    const result = analyzeEvent({
+      network: graph,
+      gateways,
+      places,
+      addresses: sampleAddresses,
+      closures,
+    });
     const elapsedMs = performance.now() - startMs;
 
-    expect(result.detours.length).toBeGreaterThan(0);
-    verifyDetoursLegal(closures, result.detours);
+    expect(result.profiles.car.detours.length).toBeGreaterThan(0);
+    expect(result.profiles.hgv.detours.length).toBeGreaterThan(0);
+    expect(result.signs.length).toBeGreaterThan(0);
+    verifyDetoursLegal(closures, result.profiles.car.detours);
     expect(elapsedMs).toBeLessThan(1500);
   });
 });

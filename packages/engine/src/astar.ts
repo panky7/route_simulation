@@ -1,10 +1,12 @@
 /**
- * Fast edge-based A* shortest-time router and one-to-all Dijkstra tree builder.
+ * Fast edge-based A* shortest-time router, forced via-point router,
+ * and one-to-all / multi-source Dijkstra tree builders.
  *
  * Enforces:
- * - Directed one-way edges
- * - Profile access (`yes`, `destination` allowed only at start/end, `no` excluded)
- * - Blocked closure edges
+ * - Directed one-way edges (with optional emergency contraflow when respectOneway=false)
+ * - Profile access (`car`, `hgv` with physical limits, `emergency`)
+ * - `destination` access allowed only at trip start/end (never for through-transit)
+ * - Blocked closure edges (respecting profile exceptions)
  * - +6 s turn penalty for turns > 60° (configurable)
  * - No U-turns except at dead ends (node section degree <= 1)
  * - OSM turn restrictions (`no` and `only`)
@@ -18,7 +20,7 @@ import {
   type RoutingGraph,
 } from "./graph.js";
 import { haversineM, turnAngleDeg } from "./polyline.js";
-import type { RouteResult, VehicleProfile } from "./types.js";
+import type { HgvLimits, RouteResult, VehicleProfile } from "./types.js";
 
 export const DEFAULT_TURN_PENALTY_S = 6;
 export const DEFAULT_TURN_ANGLE_THRESHOLD_DEG = 60;
@@ -27,6 +29,8 @@ export type RouteOptions = {
   profile?: VehicleProfile;
   /** Dense edgeIdx -> 1 if blocked, 0 if open (from resolveBlockedEdges) */
   blockedEdgeIndices?: Uint8Array;
+  /** Physical HGV limits override (defaults to 3.5 m width, 19 t weight, 4.0 m height) */
+  hgvLimits?: HgvLimits;
   /** Turn penalty in seconds when turn angle > turnAngleThresholdDeg (default 6) */
   turnPenaltyS?: number;
   /** Turn angle threshold in degrees (default 60) */
@@ -203,7 +207,7 @@ function reconstructRouteFromState(
   endState: number,
   totalTimeS: number,
   parentState: Int32Array,
-  startNodeId: number,
+  startNodeId?: number,
 ): RouteResult {
   const edgeCount = graph.edgeCount;
   const revEdgeIndices: number[] = [];
@@ -217,7 +221,13 @@ function reconstructRouteFromState(
   const len = revEdgeIndices.length;
   const edgeIds: number[] = new Array(len);
   const nodeIds: number[] = new Array(len + 1);
-  nodeIds[0] = startNodeId;
+  const firstEdgeIdx = len > 0 ? revEdgeIndices[len - 1]! : -1;
+  nodeIds[0] =
+    startNodeId !== undefined
+      ? startNodeId
+      : firstEdgeIdx >= 0
+        ? graph.nodeIds[graph.edgeFromIdx[firstEdgeIdx]!]!
+        : -1;
   let distanceM = 0;
 
   for (let i = 0; i < len; i++) {
@@ -268,7 +278,7 @@ export function findRoute(
   const allowDestinationAtEnds = options.allowDestinationAtEnds ?? true;
   const exceptedSectionIds = options.exceptedSectionIds;
 
-  const accessArr = getProfileAccessArray(graph, profile);
+  const accessArr = getProfileAccessArray(graph, profile, options.hgvLimits);
   const buf = scratch && scratch.edgeCount === graph.edgeCount ? scratch : new SearchScratch(graph);
   const gen = buf.nextGeneration();
 
@@ -337,7 +347,7 @@ export function findRoute(
     const prevAccess = accessArr[prevEdgeIdx]!;
     const currNode = edgeToIdx[prevEdgeIdx]!;
 
-    // Goal check: because heuristic is admissible (h(target) = 0), first popped state arriving at toIdx is optimal
+    // Goal check: because heuristic is consistent (h(target) = 0), first popped state arriving at toIdx is optimal
     if (currNode === toIdx) {
       return reconstructRouteFromState(graph, state, curCost, parentState, fromNodeId);
     }
@@ -437,7 +447,261 @@ export function findRoute(
 }
 
 /**
- * Snapshot of a one-to-all shortest-time tree from a single origin node.
+ * Internal A* continuation starting from a specific already-traversed edge state
+ * (`seedState` = `viaEdgeIdx` or `edgeCount + viaEdgeIdx`) to `toNodeId`.
+ * Returns ONLY the continuation edges (excluding `viaEdgeIdx` itself) and their added time/distance.
+ */
+function findRouteFromEdgeState(
+  graph: RoutingGraph,
+  seedState: number,
+  toNodeId: number,
+  options: RouteOptions,
+  scratch: SearchScratch,
+): RouteResult | null {
+  const toIdx = graph.nodeIdToIdx.get(toNodeId);
+  if (toIdx === undefined) return null;
+
+  const edgeCount = graph.edgeCount;
+  const seedEdgeIdx = seedState >= edgeCount ? seedState - edgeCount : seedState;
+  const startNodeIdx = graph.edgeToIdx[seedEdgeIdx]!;
+  if (startNodeIdx === toIdx) {
+    return {
+      edgeIds: [],
+      nodeIds: [toNodeId],
+      distanceM: 0,
+      timeS: 0,
+    };
+  }
+
+  const profile = options.profile ?? "car";
+  const blockedEdgeIndices = options.blockedEdgeIndices;
+  const turnPenaltyS = options.turnPenaltyS ?? DEFAULT_TURN_PENALTY_S;
+  const turnAngleThresholdDeg = options.turnAngleThresholdDeg ?? DEFAULT_TURN_ANGLE_THRESHOLD_DEG;
+  const respectTurnRestrictions = options.respectTurnRestrictions ?? true;
+  const allowDestinationAtEnds = options.allowDestinationAtEnds ?? true;
+  const exceptedSectionIds = options.exceptedSectionIds;
+
+  const accessArr = getProfileAccessArray(graph, profile, options.hgvLimits);
+  const gen = scratch.nextGeneration();
+  const { gScore, parentState, seenGen, closedGen, heap } = scratch;
+
+  const adjOffsets = graph.adjOffsets;
+  const adjEdgeIndices = graph.adjEdgeIndices;
+  const edgeFromIdx = graph.edgeFromIdx;
+  const edgeToIdx = graph.edgeToIdx;
+  const edgeSectionIdx = graph.edgeSectionIdx;
+  const edgeTravelTimeS = graph.edgeTravelTimeS;
+  const edgeStartBearing = graph.edgeStartBearing;
+  const edgeEndBearing = graph.edgeEndBearing;
+  const nodeSectionDegree = graph.nodeSectionDegree;
+  const nodeLon = graph.nodeLon;
+  const nodeLat = graph.nodeLat;
+  const targetLon = nodeLon[toIdx]!;
+  const targetLat = nodeLat[toIdx]!;
+  const invMaxSpeedMps = 1 / graph.maxSpeedMps;
+  const checkTR = respectTurnRestrictions && graph.hasTurnRestrictions;
+  const edgeHasTurnRestriction = graph.edgeHasTurnRestriction;
+  const forbiddenTurns = graph.forbiddenTurns;
+  const onlyTurns = graph.onlyTurns;
+
+  // Seed with the already-traversed via edge at cost 0 (parent = -1)
+  seenGen[seedState] = gen;
+  gScore[seedState] = 0;
+  parentState[seedState] = -1;
+  heap.push(
+    seedState,
+    haversineM(nodeLon[startNodeIdx]!, nodeLat[startNodeIdx]!, targetLon, targetLat) *
+      invMaxSpeedMps,
+  );
+
+  while (heap.size > 0) {
+    const state = heap.popState();
+    if (closedGen[state] === gen) continue;
+    closedGen[state] = gen;
+
+    const curCost = gScore[state]!;
+    const isEndDest = state >= edgeCount;
+    const prevEdgeIdx = isEndDest ? state - edgeCount : state;
+    const prevAccess = accessArr[prevEdgeIdx]!;
+    const currNode = edgeToIdx[prevEdgeIdx]!;
+
+    if (state !== seedState && currNode === toIdx) {
+      // Reconstruct excluding seedState itself
+      const revEdges: number[] = [];
+      let cur = state;
+      while (cur >= 0 && cur !== seedState) {
+        revEdges.push(cur >= edgeCount ? cur - edgeCount : cur);
+        cur = parentState[cur]!;
+      }
+      const len = revEdges.length;
+      const edgeIds: number[] = new Array(len);
+      const nodeIds: number[] = new Array(len + 1);
+      nodeIds[0] = graph.nodeIds[startNodeIdx]!;
+      let distM = 0;
+      for (let i = 0; i < len; i++) {
+        const eIdx = revEdges[len - 1 - i]!;
+        edgeIds[i] = graph.edgeIds[eIdx]!;
+        nodeIds[i + 1] = graph.nodeIds[edgeToIdx[eIdx]!]!;
+        distM += graph.edgeLengthM[eIdx]!;
+      }
+      return { edgeIds, nodeIds, distanceM: distM, timeS: curCost };
+    }
+
+    const prevFromNode = edgeFromIdx[prevEdgeIdx]!;
+    const prevSectionIdx = edgeSectionIdx[prevEdgeIdx]!;
+    const prevEndBearing = edgeEndBearing[prevEdgeIdx]!;
+    const isDeadEnd = nodeSectionDegree[currNode]! <= 1;
+
+    const hasTR = checkTR && edgeHasTurnRestriction[prevEdgeIdx] === 1;
+    const onlySet = hasTR ? onlyTurns.get(prevEdgeIdx) : undefined;
+    const forbidSet = hasTR && !onlySet ? forbiddenTurns.get(prevEdgeIdx) : undefined;
+
+    const outBegin = adjOffsets[currNode]!;
+    const outEnd = adjOffsets[currNode + 1]!;
+
+    for (let k = outBegin; k < outEnd; k++) {
+      const nextEdgeIdx = adjEdgeIndices[k]!;
+      if (onlySet !== undefined) {
+        if (!onlySet.has(nextEdgeIdx)) continue;
+      } else if (forbidSet !== undefined && forbidSet.has(nextEdgeIdx)) {
+        continue;
+      }
+
+      const nextAccess = isEdgeAllowed(
+        graph,
+        nextEdgeIdx,
+        accessArr,
+        blockedEdgeIndices,
+        exceptedSectionIds,
+        allowDestinationAtEnds,
+      );
+      if (nextAccess === ACCESS_NO) continue;
+      if (isEndDest && nextAccess === ACCESS_YES) continue;
+
+      const nextToNode = edgeToIdx[nextEdgeIdx]!;
+      const nextSectionIdx = edgeSectionIdx[nextEdgeIdx]!;
+      if (
+        !isDeadEnd &&
+        nextToNode === prevFromNode &&
+        nextSectionIdx === prevSectionIdx &&
+        prevSectionIdx >= 0
+      ) {
+        continue;
+      }
+
+      let nextState: number;
+      if (nextAccess === ACCESS_YES) {
+        nextState = nextEdgeIdx;
+      } else if (isEndDest || prevAccess === ACCESS_YES) {
+        nextState = edgeCount + nextEdgeIdx;
+      } else {
+        nextState = nextEdgeIdx;
+      }
+
+      if (closedGen[nextState] === gen) continue;
+
+      const angle = turnAngleDeg(prevEndBearing, edgeStartBearing[nextEdgeIdx]!);
+      const penalty = angle > turnAngleThresholdDeg ? turnPenaltyS : 0;
+      const newCost = curCost + edgeTravelTimeS[nextEdgeIdx]! + penalty;
+
+      const wasSeen = seenGen[nextState] === gen;
+      const existingCost = wasSeen ? gScore[nextState]! : Infinity;
+
+      if (
+        newCost < existingCost - 1e-12 ||
+        (wasSeen && Math.abs(newCost - existingCost) <= 1e-12 && state < parentState[nextState]!)
+      ) {
+        seenGen[nextState] = gen;
+        gScore[nextState] = newCost;
+        parentState[nextState] = state;
+        const h =
+          nextToNode === toIdx
+            ? 0
+            : haversineM(nodeLon[nextToNode]!, nodeLat[nextToNode]!, targetLon, targetLat) *
+              invMaxSpeedMps;
+        heap.push(nextState, newCost + h);
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Forced detour via-point router (`imposer un itinéraire`, REQ-DEV-08).
+ * Routes from `fromNodeId` through a legal directed edge of `viaSectionId` to `toNodeId`,
+ * strictly enforcing all REQ-DEV-02 rules (one-ways, closures, profile limits, destination access,
+ * turn penalties, dead-end-only U-turns, and OSM turn restrictions) across the full joined path.
+ *
+ * Returns `null` if `viaSectionId` is blocked/forbidden or no legal route passes through it.
+ */
+export function findRouteVia(
+  graph: RoutingGraph,
+  fromNodeId: number,
+  viaSectionId: number,
+  toNodeId: number,
+  options: RouteOptions = {},
+): RouteResult | null {
+  const sectionIdx = graph.sectionIdToIdx.get(viaSectionId);
+  if (sectionIdx === undefined) return null;
+
+  const viaEdgeIndices = graph.sectionEdgeIndices[sectionIdx]!;
+  if (viaEdgeIndices.length === 0) return null;
+
+  const profile = options.profile ?? "car";
+  const accessArr = getProfileAccessArray(graph, profile, options.hgvLimits);
+  const allowDestinationAtEnds = options.allowDestinationAtEnds ?? true;
+
+  // Build one-to-all tree from origin once so we have exact optimal leg 1 to every directed edge of viaSectionId
+  const tree1 = buildShortestPathTree(graph, fromNodeId, options);
+  if (!tree1) return null;
+
+  const scratch2 = new SearchScratch(graph);
+  const edgeCount = graph.edgeCount;
+  let bestRoute: RouteResult | null = null;
+
+  for (let k = 0; k < viaEdgeIndices.length; k++) {
+    const viaEdgeIdx = viaEdgeIndices[k]!;
+    const access = isEdgeAllowed(
+      graph,
+      viaEdgeIdx,
+      accessArr,
+      options.blockedEdgeIndices,
+      options.exceptedSectionIds,
+      allowDestinationAtEnds,
+    );
+    if (access === ACCESS_NO) continue;
+
+    // Check both possible states for viaEdgeIdx (MAIN/START_DEST = viaEdgeIdx, END_DEST = edgeCount + viaEdgeIdx)
+    const candidateStates =
+      access === ACCESS_DESTINATION ? [viaEdgeIdx, edgeCount + viaEdgeIdx] : [viaEdgeIdx];
+
+    for (const viaState of candidateStates) {
+      const leg1 = tree1.getRouteToState(viaState);
+      if (!leg1) continue;
+
+      const leg2 = findRouteFromEdgeState(graph, viaState, toNodeId, options, scratch2);
+      if (!leg2) continue;
+
+      const totalTimeS = leg1.timeS + leg2.timeS;
+      const totalDistM = leg1.distanceM + leg2.distanceM;
+
+      if (!bestRoute || totalTimeS < bestRoute.timeS - 1e-12) {
+        bestRoute = {
+          edgeIds: [...leg1.edgeIds, ...leg2.edgeIds],
+          nodeIds: [...leg1.nodeIds, ...leg2.nodeIds.slice(1)],
+          distanceM: totalDistM,
+          timeS: totalTimeS,
+        };
+      }
+    }
+  }
+
+  return bestRoute;
+}
+
+/**
+ * Snapshot of a one-to-all (or multi-source) shortest-time tree.
  * Produces exact optimal costs identical to point-to-point A* (with h = 0).
  */
 export class ShortestPathTree {
@@ -451,6 +715,7 @@ export class ShortestPathTree {
   private readonly bestNodeState: Int32Array;
   private readonly nodeSeenGen: Int32Array;
   private readonly gen: number;
+  private readonly originSet: ReadonlySet<number>;
 
   constructor(
     graph: RoutingGraph,
@@ -463,6 +728,7 @@ export class ShortestPathTree {
     bestNodeState: Int32Array,
     nodeSeenGen: Int32Array,
     gen: number,
+    originIndices?: ReadonlySet<number>,
   ) {
     this.graph = graph;
     this.fromNodeId = fromNodeId;
@@ -474,6 +740,7 @@ export class ShortestPathTree {
     this.bestNodeState = bestNodeState;
     this.nodeSeenGen = nodeSeenGen;
     this.gen = gen;
+    this.originSet = originIndices ?? new Set<number>(fromNodeIdx >= 0 ? [fromNodeIdx] : []);
   }
 
   /**
@@ -482,9 +749,18 @@ export class ShortestPathTree {
   getTimeToNode(toNodeId: number): number | null {
     const toIdx = this.graph.nodeIdToIdx.get(toNodeId);
     if (toIdx === undefined) return null;
-    if (toIdx === this.fromNodeIdx) return 0;
+    if (this.originSet.has(toIdx)) return 0;
     if (this.nodeSeenGen[toIdx] !== this.gen) return null;
     return this.bestNodeTime[toIdx]!;
+  }
+
+  /**
+   * Shortest travel time in seconds to arrive along a traversable directed edge of `sectionId`.
+   */
+  getTimeToSection(sectionId: number): number | null {
+    const endState = this.getBestStateForSection(sectionId);
+    if (endState < 0) return null;
+    return this.gScore[endState]!;
   }
 
   /**
@@ -493,10 +769,10 @@ export class ShortestPathTree {
   getRouteToNode(toNodeId: number): RouteResult | null {
     const toIdx = this.graph.nodeIdToIdx.get(toNodeId);
     if (toIdx === undefined) return null;
-    if (toIdx === this.fromNodeIdx) {
+    if (this.originSet.has(toIdx)) {
       return {
         edgeIds: [],
-        nodeIds: [this.fromNodeId],
+        nodeIds: [toNodeId],
         distanceM: 0,
         timeS: 0,
       };
@@ -508,7 +784,23 @@ export class ShortestPathTree {
       endState,
       this.bestNodeTime[toIdx]!,
       this.parentState,
-      this.fromNodeId,
+      this.originSet.size === 1 ? this.fromNodeId : undefined,
+    );
+  }
+
+  /**
+   * Reconstruct the shortest-time route ending at a specific internal edge state.
+   */
+  getRouteToState(state: number): RouteResult | null {
+    if (state < 0 || state >= this.seenGen.length || this.seenGen[state] !== this.gen) {
+      return null;
+    }
+    return reconstructRouteFromState(
+      this.graph,
+      state,
+      this.gScore[state]!,
+      this.parentState,
+      this.originSet.size === 1 ? this.fromNodeId : undefined,
     );
   }
 
@@ -562,7 +854,7 @@ export class ShortestPathTree {
       endState,
       this.gScore[endState]!,
       this.parentState,
-      this.fromNodeId,
+      this.originSet.size === 1 ? this.fromNodeId : undefined,
     );
   }
 
@@ -571,7 +863,7 @@ export class ShortestPathTree {
    */
   touchesBlockedEdgeToNode(toNodeId: number, blockedEdgeIndices: Uint8Array): boolean {
     const toIdx = this.graph.nodeIdToIdx.get(toNodeId);
-    if (toIdx === undefined || toIdx === this.fromNodeIdx) return false;
+    if (toIdx === undefined || this.originSet.has(toIdx)) return false;
     if (this.nodeSeenGen[toIdx] !== this.gen) return false;
     return this.stateTouchesBlocked(this.bestNodeState[toIdx]!, blockedEdgeIndices);
   }
@@ -600,21 +892,23 @@ export class ShortestPathTree {
 }
 
 /**
- * Run a one-to-all edge-based Dijkstra search from `fromNodeId` using the exact same rules
- * as `findRoute` (turn penalties, dead-end U-turn rule, destination access, turn restrictions).
- *
- * NOTE: When passing a reusable `scratch`, the returned `ShortestPathTree` shares `scratch`'s
- * backing arrays until the next search on the same `scratch`. Pass no `scratch` (or a dedicated
- * one) if you want to retain the tree across multiple searches.
+ * Multi-source edge-based Dijkstra from a set of origin nodes.
+ * Used both by `buildShortestPathTree` (1 origin) and nearest-gateway impact checks (all gateways).
  */
-export function buildShortestPathTree(
+export function buildMultiSourceShortestPathTree(
   graph: RoutingGraph,
-  fromNodeId: number,
+  originNodeIds: readonly number[],
   options: RouteOptions = {},
   scratch?: SearchScratch,
 ): ShortestPathTree | null {
-  const fromIdx = graph.nodeIdToIdx.get(fromNodeId);
-  if (fromIdx === undefined) {
+  const originIndices = new Set<number>();
+  for (const id of originNodeIds) {
+    const idx = graph.nodeIdToIdx.get(id);
+    if (idx !== undefined) {
+      originIndices.add(idx);
+    }
+  }
+  if (originIndices.size === 0) {
     return null;
   }
 
@@ -626,7 +920,7 @@ export function buildShortestPathTree(
   const allowDestinationAtEnds = options.allowDestinationAtEnds ?? true;
   const exceptedSectionIds = options.exceptedSectionIds;
 
-  const accessArr = getProfileAccessArray(graph, profile);
+  const accessArr = getProfileAccessArray(graph, profile, options.hgvLimits);
   const buf = scratch && scratch.edgeCount === graph.edgeCount ? scratch : new SearchScratch(graph);
   const gen = buf.nextGeneration();
 
@@ -655,28 +949,36 @@ export function buildShortestPathTree(
   const forbiddenTurns = graph.forbiddenTurns;
   const onlyTurns = graph.onlyTurns;
 
-  // Seed outgoing edges from origin
-  const startBegin = adjOffsets[fromIdx]!;
-  const startEnd = adjOffsets[fromIdx + 1]!;
-  for (let k = startBegin; k < startEnd; k++) {
-    const eIdx = adjEdgeIndices[k]!;
-    const access = isEdgeAllowed(
-      graph,
-      eIdx,
-      accessArr,
-      blockedEdgeIndices,
-      exceptedSectionIds,
-      allowDestinationAtEnds,
-    );
-    if (access === ACCESS_NO) {
-      continue;
-    }
+  // Seed outgoing edges from every origin node
+  for (const fromIdx of originIndices) {
+    nodeSeenGen[fromIdx] = gen;
+    bestNodeTime[fromIdx] = 0;
+    bestNodeState[fromIdx] = -1;
 
-    const cost = edgeTravelTimeS[eIdx]!;
-    seenGen[eIdx] = gen;
-    gScore[eIdx] = cost;
-    parentState[eIdx] = -1;
-    heap.push(eIdx, cost);
+    const startBegin = adjOffsets[fromIdx]!;
+    const startEnd = adjOffsets[fromIdx + 1]!;
+    for (let k = startBegin; k < startEnd; k++) {
+      const eIdx = adjEdgeIndices[k]!;
+      const access = isEdgeAllowed(
+        graph,
+        eIdx,
+        accessArr,
+        blockedEdgeIndices,
+        exceptedSectionIds,
+        allowDestinationAtEnds,
+      );
+      if (access === ACCESS_NO) {
+        continue;
+      }
+
+      const cost = edgeTravelTimeS[eIdx]!;
+      if (seenGen[eIdx] !== gen || cost < gScore[eIdx]! - 1e-12) {
+        seenGen[eIdx] = gen;
+        gScore[eIdx] = cost;
+        parentState[eIdx] = -1;
+        heap.push(eIdx, cost);
+      }
+    }
   }
 
   while (heap.size > 0) {
@@ -779,10 +1081,13 @@ export function buildShortestPathTree(
     }
   }
 
+  const firstOriginId = originNodeIds.find((id) => graph.nodeIdToIdx.has(id)) ?? -1;
+  const firstOriginIdx = firstOriginId >= 0 ? (graph.nodeIdToIdx.get(firstOriginId) ?? -1) : -1;
+
   return new ShortestPathTree(
     graph,
-    fromNodeId,
-    fromIdx,
+    firstOriginId,
+    firstOriginIdx,
     gScore,
     parentState,
     seenGen,
@@ -790,5 +1095,19 @@ export function buildShortestPathTree(
     bestNodeState,
     nodeSeenGen,
     gen,
+    originIndices,
   );
+}
+
+/**
+ * Run a one-to-all edge-based Dijkstra search from `fromNodeId` using the exact same rules
+ * as `findRoute` (turn penalties, dead-end U-turn rule, destination access, turn restrictions).
+ */
+export function buildShortestPathTree(
+  graph: RoutingGraph,
+  fromNodeId: number,
+  options: RouteOptions = {},
+  scratch?: SearchScratch,
+): ShortestPathTree | null {
+  return buildMultiSourceShortestPathTree(graph, [fromNodeId], options, scratch);
 }

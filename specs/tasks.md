@@ -76,11 +76,11 @@ Dependencies are shown as `← T-xx`.
   Time windows, exceptions, one-direction closure, partial closure with drag handles, route départementale reminder.
   *REQ:* EVT-04, EVT-05, EVT-06, EVT-10.
 
-- [ ] **T-17 Engine: HGV and emergency profiles, turn restrictions** ← T-06
+- [x] **T-17 Engine: HGV and emergency profiles, turn restrictions** ← T-06
   Profile rules per `technical-architecture.md` §5.2, `destination` access handling, exceptions per profile, OSM turn restrictions.
   *REQ:* NET-04, DEV-01, DEV-02, IMP-07. *Done:* property tests extended to all three profiles.
 
-- [ ] **T-18 Engine: impact analysis** ← T-17
+- [x] **T-18 Engine: impact analysis** ← T-17
   Load index, reachability, sensitive places, emergency times, HGV checks, alert classification with stable keys.
   *REQ:* DEV-04, DEV-07, IMP-01 → IMP-06, IMP-08. *Done:* golden scenarios cover each alert kind.
 

@@ -1,19 +1,21 @@
 /**
  * Adjacency graph construction, bearing computation, profile access resolution,
- * and closure edge-blocking resolution for @deviation/engine.
+ * turn restriction indexing, and closure edge-blocking resolution for @deviation/engine.
  */
 
 import { bearingDeg, decodePolyline, haversineM } from "./polyline.js";
-import type {
-  Access,
-  ClosureDirection,
-  ClosureExceptions,
-  ClosureInput,
-  Edge,
-  NetworkBuild,
-  Section,
-  SectionRef,
-  VehicleProfile,
+import {
+  DEFAULT_HGV_LIMITS,
+  type Access,
+  type ClosureDirection,
+  type ClosureExceptions,
+  type ClosureInput,
+  type Edge,
+  type HgvLimits,
+  type NetworkBuild,
+  type Section,
+  type SectionRef,
+  type VehicleProfile,
 } from "./types.js";
 
 export const ACCESS_NO = 0;
@@ -73,9 +75,16 @@ export type RoutingGraph = {
   readonly edgeStartBearing: Float64Array;
   readonly edgeEndBearing: Float64Array;
 
+  /** Physical limit values per dense edgeIdx (NaN when unspecified) */
+  readonly edgeLimitsWidthM: Float64Array;
+  readonly edgeLimitsWeightT: Float64Array;
+  readonly edgeLimitsHeightM: Float64Array;
+
   /** Access codes per vehicle profile (0 = no, 1 = yes, 2 = destination) */
   readonly edgeAllowCar: Uint8Array;
   readonly edgeAllowHgv: Uint8Array;
+  /** Effective HGV access combining car/hgv tags and DEFAULT_HGV_LIMITS */
+  readonly edgeEffectiveHgvDefault: Uint8Array;
   readonly edgeAllowBus: Uint8Array;
   readonly edgeAllowEmergency: Uint8Array;
 
@@ -83,10 +92,16 @@ export type RoutingGraph = {
   readonly adjOffsets: Int32Array;
   readonly adjEdgeIndices: Int32Array;
 
+  /** CSR incoming edge adjacency indexed by dense node index */
+  readonly revAdjOffsets: Int32Array;
+  readonly revAdjEdgeIndices: Int32Array;
+
   /** Dense section lookup */
   readonly sectionIdToIdx: Map<number, number>;
   readonly sectionsByIdx: readonly Section[];
   readonly edgesByIdx: readonly Edge[];
+  /** Decoded [lon, lat] coordinates per dense sectionIdx */
+  readonly decodedSectionCoords: readonly (readonly [number, number][])[];
   /** Dense edge indices belonging to each dense section index */
   readonly sectionEdgeIndices: readonly Int32Array[];
 
@@ -108,6 +123,26 @@ function encodeAccess(access: Access): AccessCode {
   if (access === "yes") return ACCESS_YES;
   if (access === "destination") return ACCESS_DESTINATION;
   return ACCESS_NO;
+}
+
+function computeEffectiveHgvCode(
+  carCode: number,
+  hgvCode: number,
+  widthM: number,
+  weightT: number,
+  heightM: number,
+  limits: HgvLimits,
+): AccessCode {
+  if (carCode === ACCESS_NO || hgvCode === ACCESS_NO) {
+    return ACCESS_NO;
+  }
+  if (widthM < limits.minWidthM || weightT < limits.minWeightT || heightM < limits.minHeightM) {
+    return ACCESS_NO;
+  }
+  if (carCode === ACCESS_DESTINATION || hgvCode === ACCESS_DESTINATION) {
+    return ACCESS_DESTINATION;
+  }
+  return ACCESS_YES;
 }
 
 /**
@@ -206,12 +241,12 @@ export function buildRoutingGraph(network: NetworkBuild): RoutingGraph {
   }
 
   const sectionIdToIdx = new Map<number, number>();
-  const decodedSections: [number, number][][] = new Array(sectionCount);
+  const decodedSectionCoords: [number, number][][] = new Array(sectionCount);
   const sectionEdgeBuckets: number[][] = new Array(sectionCount);
   for (let i = 0; i < sectionCount; i++) {
     const section = network.sections[i]!;
     sectionIdToIdx.set(section.id, i);
-    decodedSections[i] = section.geometry ? decodePolyline(section.geometry, 6) : [];
+    decodedSectionCoords[i] = section.geometry ? decodePolyline(section.geometry, 6) : [];
     sectionEdgeBuckets[i] = [];
   }
 
@@ -227,12 +262,17 @@ export function buildRoutingGraph(network: NetworkBuild): RoutingGraph {
   const edgeTravelTimeS = new Float64Array(edgeCount);
   const edgeStartBearing = new Float64Array(edgeCount);
   const edgeEndBearing = new Float64Array(edgeCount);
+  const edgeLimitsWidthM = new Float64Array(edgeCount);
+  const edgeLimitsWeightT = new Float64Array(edgeCount);
+  const edgeLimitsHeightM = new Float64Array(edgeCount);
   const edgeAllowCar = new Uint8Array(edgeCount);
   const edgeAllowHgv = new Uint8Array(edgeCount);
+  const edgeEffectiveHgvDefault = new Uint8Array(edgeCount);
   const edgeAllowBus = new Uint8Array(edgeCount);
   const edgeAllowEmergency = new Uint8Array(edgeCount);
 
   const outDegree = new Int32Array(nodeCount);
+  const inDegree = new Int32Array(nodeCount);
   const incidentSectionsPerNode: Set<number>[] = new Array(nodeCount);
   for (let i = 0; i < nodeCount; i++) {
     incidentSectionsPerNode[i] = new Set<number>();
@@ -284,17 +324,35 @@ export function buildRoutingGraph(network: NetworkBuild): RoutingGraph {
       }
     }
 
-    const pts = sIdx >= 0 ? (decodedSections[sIdx] ?? []) : [];
+    const pts = sIdx >= 0 ? (decodedSectionCoords[sIdx] ?? []) : [];
     const bearings = computeOrientedBearings(pts, edge.forward, fromLon, fromLat, toLon, toLat);
     edgeStartBearing[i] = bearings.start;
     edgeEndBearing[i] = bearings.end;
 
-    edgeAllowCar[i] = encodeAccess(edge.allow.car);
-    edgeAllowHgv[i] = encodeAccess(edge.allow.hgv);
+    const widthM = edge.limits.widthM ?? Number.NaN;
+    const weightT = edge.limits.weightT ?? Number.NaN;
+    const heightM = edge.limits.heightM ?? Number.NaN;
+    edgeLimitsWidthM[i] = widthM;
+    edgeLimitsWeightT[i] = weightT;
+    edgeLimitsHeightM[i] = heightM;
+
+    const carCode = encodeAccess(edge.allow.car);
+    const hgvCode = encodeAccess(edge.allow.hgv);
+    edgeAllowCar[i] = carCode;
+    edgeAllowHgv[i] = hgvCode;
+    edgeEffectiveHgvDefault[i] = computeEffectiveHgvCode(
+      carCode,
+      hgvCode,
+      widthM,
+      weightT,
+      heightM,
+      DEFAULT_HGV_LIMITS,
+    );
     edgeAllowBus[i] = encodeAccess(edge.allow.bus);
     edgeAllowEmergency[i] = encodeAccess(edge.allow.emergency);
 
     outDegree[fromIdx] = (outDegree[fromIdx] ?? 0) + 1;
+    inDegree[toIdx] = (inDegree[toIdx] ?? 0) + 1;
 
     // Track distinct sections incident to both endpoints for dead-end (degree 1) detection
     const sectionKey = sIdx >= 0 ? sIdx : -edge.id - 1;
@@ -317,19 +375,33 @@ export function buildRoutingGraph(network: NetworkBuild): RoutingGraph {
     adjOffsets[i + 1] = adjOffsets[i]! + outDegree[i]!;
   }
   const adjEdgeIndices = new Int32Array(edgeCount);
-  const cursor = adjOffsets.slice(0, nodeCount);
+  const outCursor = adjOffsets.slice(0, nodeCount);
   for (let i = 0; i < edgeCount; i++) {
     const fromIdx = edgeFromIdx[i]!;
-    const pos = cursor[fromIdx]!;
+    const pos = outCursor[fromIdx]!;
     adjEdgeIndices[pos] = i;
-    cursor[fromIdx] = pos + 1;
+    outCursor[fromIdx] = pos + 1;
+  }
+
+  // Build CSR incoming adjacency array
+  const revAdjOffsets = new Int32Array(nodeCount + 1);
+  for (let i = 0; i < nodeCount; i++) {
+    revAdjOffsets[i + 1] = revAdjOffsets[i]! + inDegree[i]!;
+  }
+  const revAdjEdgeIndices = new Int32Array(edgeCount);
+  const inCursor = revAdjOffsets.slice(0, nodeCount);
+  for (let i = 0; i < edgeCount; i++) {
+    const toIdx = edgeToIdx[i]!;
+    const pos = inCursor[toIdx]!;
+    revAdjEdgeIndices[pos] = i;
+    inCursor[toIdx] = pos + 1;
   }
 
   const sectionEdgeIndices: Int32Array[] = sectionEdgeBuckets.map((bucket) =>
     Int32Array.from(bucket),
   );
 
-  // Index turn restrictions by dense fromEdgeIdx
+  // Index turn restrictions by dense fromEdgeIdx, validating viaNode connectivity
   const edgeHasTurnRestriction = new Uint8Array(edgeCount);
   const forbiddenTurns = new Map<number, Set<number>>();
   const onlyTurns = new Map<number, Set<number>>();
@@ -338,7 +410,11 @@ export function buildRoutingGraph(network: NetworkBuild): RoutingGraph {
   for (const tr of network.turnRestrictions) {
     const fromE = edgeIdToIdx.get(tr.fromEdge);
     const toE = edgeIdToIdx.get(tr.toEdge);
-    if (fromE === undefined || toE === undefined) {
+    const viaIdx = nodeIdToIdx.get(tr.viaNode);
+    if (fromE === undefined || toE === undefined || viaIdx === undefined) {
+      continue;
+    }
+    if (edgeToIdx[fromE] !== viaIdx || edgeFromIdx[toE] !== viaIdx) {
       continue;
     }
     hasTurnRestrictions = true;
@@ -382,15 +458,22 @@ export function buildRoutingGraph(network: NetworkBuild): RoutingGraph {
     edgeTravelTimeS,
     edgeStartBearing,
     edgeEndBearing,
+    edgeLimitsWidthM,
+    edgeLimitsWeightT,
+    edgeLimitsHeightM,
     edgeAllowCar,
     edgeAllowHgv,
+    edgeEffectiveHgvDefault,
     edgeAllowBus,
     edgeAllowEmergency,
     adjOffsets,
     adjEdgeIndices,
+    revAdjOffsets,
+    revAdjEdgeIndices,
     sectionIdToIdx,
     sectionsByIdx: network.sections,
     edgesByIdx: network.edges,
+    decodedSectionCoords,
     sectionEdgeIndices,
     maxSpeedMps,
     hasTurnRestrictions,
@@ -401,27 +484,124 @@ export function buildRoutingGraph(network: NetworkBuild): RoutingGraph {
 }
 
 /**
- * Retrieve the profile-specific access code array for fast inner-loop lookup.
+ * Create a derived RoutingGraph where one-way sections also allow emergency contraflow traversal.
+ * Used only when `settings.emergency.respectOneway === false` (ADR-008 configurable override).
  */
-export function getProfileAccessArray(graph: RoutingGraph, profile: VehicleProfile): Uint8Array {
+export function buildEmergencyContraflowGraph(baseGraph: RoutingGraph): RoutingGraph {
+  const net = baseGraph.network;
+  let maxEdgeId = 0;
+  for (const e of net.edges) {
+    if (e.id > maxEdgeId) maxEdgeId = e.id;
+  }
+
+  const extraEdges: Edge[] = [];
+  const nextSections: Section[] = net.sections.map((section) => {
+    if (section.edgeIds.length !== 1) {
+      return section;
+    }
+    const existingIdx = baseGraph.edgeIdToIdx.get(section.edgeIds[0]!);
+    if (existingIdx === undefined) {
+      return section;
+    }
+    const existing = baseGraph.edgesByIdx[existingIdx]!;
+    if (existing.allow.emergency === "no") {
+      return section;
+    }
+    maxEdgeId += 1;
+    const syntheticId = maxEdgeId;
+    extraEdges.push({
+      ...existing,
+      id: syntheticId,
+      from: existing.to,
+      to: existing.from,
+      forward: !existing.forward,
+      allow: {
+        car: "no",
+        hgv: "no",
+        bus: "no",
+        emergency: existing.allow.emergency,
+      },
+    });
+    return {
+      ...section,
+      edgeIds: [...section.edgeIds, syntheticId],
+    };
+  });
+
+  if (extraEdges.length === 0) {
+    return baseGraph;
+  }
+
+  return buildRoutingGraph({
+    ...net,
+    sections: nextSections,
+    edges: [...net.edges, ...extraEdges],
+  });
+}
+
+function isDefaultHgvLimits(limits?: HgvLimits): boolean {
+  if (!limits) return true;
+  return (
+    limits.minWidthM === DEFAULT_HGV_LIMITS.minWidthM &&
+    limits.minWeightT === DEFAULT_HGV_LIMITS.minWeightT &&
+    limits.minHeightM === DEFAULT_HGV_LIMITS.minHeightM
+  );
+}
+
+/**
+ * Retrieve the effective profile-specific access code array for fast inner-loop lookup.
+ * For `hgv`, incorporates car/hgv access flags and physical limits (`widthM`, `weightT`, `heightM`).
+ */
+export function getProfileAccessArray(
+  graph: RoutingGraph,
+  profile: VehicleProfile,
+  hgvLimits?: HgvLimits,
+): Uint8Array {
   switch (profile) {
     case "car":
       return graph.edgeAllowCar;
-    case "hgv":
-      return graph.edgeAllowHgv;
     case "emergency":
       return graph.edgeAllowEmergency;
+    case "hgv": {
+      if (isDefaultHgvLimits(hgvLimits)) {
+        return graph.edgeEffectiveHgvDefault;
+      }
+      const limits = hgvLimits!;
+      const arr = new Uint8Array(graph.edgeCount);
+      for (let i = 0; i < graph.edgeCount; i++) {
+        arr[i] = computeEffectiveHgvCode(
+          graph.edgeAllowCar[i]!,
+          graph.edgeAllowHgv[i]!,
+          graph.edgeLimitsWidthM[i]!,
+          graph.edgeLimitsWeightT[i]!,
+          graph.edgeLimitsHeightM[i]!,
+          limits,
+        );
+      }
+      return arr;
+    }
   }
 }
 
 /**
- * Resolve a single edge's access code for a vehicle profile.
+ * Resolve a single edge's effective access code for a vehicle profile.
  */
 export function getProfileAccessCode(
   graph: RoutingGraph,
   edgeIdx: number,
   profile: VehicleProfile,
+  hgvLimits?: HgvLimits,
 ): AccessCode {
+  if (profile === "hgv" && !isDefaultHgvLimits(hgvLimits)) {
+    return computeEffectiveHgvCode(
+      graph.edgeAllowCar[edgeIdx]!,
+      graph.edgeAllowHgv[edgeIdx]!,
+      graph.edgeLimitsWidthM[edgeIdx]!,
+      graph.edgeLimitsWeightT[edgeIdx]!,
+      graph.edgeLimitsHeightM[edgeIdx]!,
+      hgvLimits!,
+    );
+  }
   const arr = getProfileAccessArray(graph, profile);
   const code = arr[edgeIdx];
   if (code === ACCESS_YES) return ACCESS_YES;
@@ -429,7 +609,7 @@ export function getProfileAccessCode(
   return ACCESS_NO;
 }
 
-function sectionRefMatches(refA: SectionRef, refB: SectionRef): boolean {
+export function sectionRefMatches(refA: SectionRef, refB: SectionRef): boolean {
   const sameOrder =
     refA.a[0] === refB.a[0] &&
     refA.a[1] === refB.a[1] &&
@@ -481,7 +661,7 @@ function normalizeExceptions(partial?: Partial<ClosureExceptions>): ClosureExcep
  * Supports:
  * - Both directions (`both`), forward-only (`forward`), and backward-only (`backward`) closures
  * - Partial closure offsets (`startOffset`, `endOffset` in [0, 1])
- * - Profile exceptions (`secours` for emergency; `riverains` tracked for destination access)
+ * - Profile exceptions (`secours` for emergency, `bus` for hgv/bus, `riverains` tracked for car destination access)
  */
 export function resolveBlockedEdges(
   graph: RoutingGraph,
@@ -499,6 +679,11 @@ export function resolveBlockedEdges(
 
     // Emergency vehicles pass through closures with the `secours` exception (REQ-IMP-07)
     if (profile === "emergency" && exceptions.secours) {
+      continue;
+    }
+
+    // HGV / bus profile passes through closures with the `bus` exception (technical-architecture.md §5.2)
+    if (profile === "hgv" && exceptions.bus) {
       continue;
     }
 
@@ -599,4 +784,21 @@ export function isOffsetInClosure(
     }
   }
   return false;
+}
+
+/**
+ * Find the nearest drivable node ID to [lon, lat] in the RoutingGraph.
+ */
+export function findNearestNodeId(graph: RoutingGraph, lon: number, lat: number): number | null {
+  if (graph.nodeCount === 0) return null;
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < graph.nodeCount; i++) {
+    const d = haversineM(lon, lat, graph.nodeLon[i]!, graph.nodeLat[i]!);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+    }
+  }
+  return graph.nodeIds[bestIdx]!;
 }
