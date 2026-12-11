@@ -14,12 +14,23 @@ export type EditorStep = "closures" | "detours" | "alerts" | "signs";
 export interface EditorClosure {
   id: string;
   sectionIds: readonly number[];
+  startOffset?: number;
+  endOffset?: number;
   direction: ClosureDirection;
   label: string;
   startsAt: string | null;
   endsAt: string | null;
   exceptions: ClosureExceptions;
   isDepartmentalRoad: boolean;
+}
+
+export interface ClosureDetailsPatch {
+  direction?: ClosureDirection;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  startOffset?: number;
+  endOffset?: number;
+  exceptions?: Partial<ClosureExceptions>;
 }
 
 export interface EditorState {
@@ -412,11 +423,55 @@ export function toClosureInputs(closures: readonly EditorClosure[]): ClosureInpu
   return closures.map((c) => ({
     id: c.id,
     sectionIds: [...c.sectionIds],
+    startOffset: c.startOffset ?? 0,
+    endOffset: c.endOffset ?? 1,
     direction: c.direction,
     startsAt: c.startsAt,
     endsAt: c.endsAt,
     exceptions: { ...c.exceptions },
   }));
+}
+
+/**
+ * Updates per-closure details (time window, exceptions, direction, partial offsets; T-16)
+ * and records the previous snapshot in the 20-step undo history.
+ */
+export function updateClosureDetails(
+  state: EditorState,
+  closureId: string,
+  patch: ClosureDetailsPatch,
+): EditorState {
+  const existing = state.closures.find((c) => c.id === closureId);
+  if (!existing) return state;
+
+  const startOffset =
+    patch.startOffset !== undefined
+      ? Math.max(0, Math.min(0.95, patch.startOffset))
+      : (existing.startOffset ?? 0);
+  const rawEnd =
+    patch.endOffset !== undefined
+      ? Math.max(0.05, Math.min(1, patch.endOffset))
+      : (existing.endOffset ?? 1);
+  const endOffset = Math.max(startOffset + 0.05, Math.min(1, rawEnd));
+
+  const updated: EditorClosure = {
+    ...existing,
+    direction: patch.direction ?? existing.direction,
+    startsAt: patch.startsAt !== undefined ? patch.startsAt : existing.startsAt,
+    endsAt: patch.endsAt !== undefined ? patch.endsAt : existing.endsAt,
+    startOffset,
+    endOffset,
+    exceptions: patch.exceptions
+      ? { ...existing.exceptions, ...patch.exceptions }
+      : existing.exceptions,
+  };
+
+  return {
+    ...state,
+    closures: state.closures.map((c) => (c.id === closureId ? updated : c)),
+    past: pushHistory(state.past, state.closures),
+    future: [],
+  };
 }
 
 /**

@@ -15,7 +15,9 @@
   const { activeNav = "events", userName = "Agnès", class: className = "" }: Props = $props();
 
   const homeUrl = resolve("/");
-  const eventsUrl = resolve("/(staff)/app/evenements/[id]", { id: "demo" });
+  const eventsUrl = resolve("/(staff)/app/evenements");
+  const correctionsUrl = resolve("/(staff)/app/corrections");
+  const settingsUrl = resolve("/(staff)/app/reglages");
 </script>
 
 <header class="topbar {className}">
@@ -36,14 +38,14 @@
     </a>
     <a
       class="topbar__link {activeNav === 'corrections' ? 'topbar__link--active' : ''}"
-      href={resolve("/#corrections")}
+      href={correctionsUrl}
       aria-current={activeNav === "corrections" ? "page" : undefined}
     >
       {t("nav.corrections")}
     </a>
     <a
       class="topbar__link {activeNav === 'settings' ? 'topbar__link--active' : ''}"
-      href={resolve("/#reglages")}
+      href={settingsUrl}
       aria-current={activeNav === "settings" ? "page" : undefined}
     >
       {t("nav.settings")}

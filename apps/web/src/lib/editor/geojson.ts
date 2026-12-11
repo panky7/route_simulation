@@ -1,6 +1,8 @@
 import {
   decodePolyline,
   haversineM,
+  type Alert,
+  type AnalysisResult,
   type Detour,
   type Edge,
   type Gateway,
@@ -9,8 +11,10 @@ import {
   type Place,
   type ProfileResult,
   type Section,
+  type Sign,
 } from "@deviation/engine";
-import type { EmptyFeatureCollection } from "$lib/map/layers.js";
+import { t, type TranslationKey } from "../i18n/index.js";
+import type { EmptyFeatureCollection } from "../map/layers.js";
 import type { EditorClosure } from "./state.js";
 
 export interface NetworkIndex {
@@ -445,4 +449,102 @@ export function computeBoundsForCoords(
     [minLon, minLat],
     [maxLon, maxLat],
   ];
+}
+
+export function buildSignsGeoJson(signs: readonly Sign[]): EmptyFeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: signs.map((sign) => ({
+      type: "Feature",
+      properties: {
+        key: sign.key,
+        number: sign.number,
+        type: sign.type,
+        street: sign.street,
+        label: sign.label,
+      },
+      geometry: {
+        type: "Point",
+        coordinates: [sign.lon, sign.lat],
+      },
+    })),
+  };
+}
+
+export function buildHgvWarningsGeoJson(alerts: readonly Alert[]): EmptyFeatureCollection {
+  const features: EmptyFeatureCollection["features"] = [];
+  for (const alert of alerts) {
+    if (!alert.kind.startsWith("hgv.")) continue;
+    if (alert.geometry.type === "LineString") {
+      features.push({
+        type: "Feature",
+        properties: { key: alert.key, kind: alert.kind },
+        geometry: { type: "LineString", coordinates: alert.geometry.coordinates },
+      });
+    } else if (alert.geometry.type === "MultiLineString") {
+      features.push({
+        type: "Feature",
+        properties: { key: alert.key, kind: alert.kind },
+        geometry: { type: "MultiLineString", coordinates: alert.geometry.coordinates },
+      });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+export function buildUnreachableGeoJson(analysis: AnalysisResult): EmptyFeatureCollection {
+  const features: EmptyFeatureCollection["features"] = [];
+  for (const group of analysis.unreachable) {
+    const midLon = (group.sectionRef.a[0] + group.sectionRef.b[0]) / 2;
+    const midLat = (group.sectionRef.a[1] + group.sectionRef.b[1]) / 2;
+    features.push({
+      type: "Feature",
+      properties: {
+        street: group.street,
+        count: group.banIds.length,
+      },
+      geometry: {
+        type: "Point",
+        coordinates: [midLon, midLat],
+      },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+const ALERT_KIND_TO_KEY: Record<Alert["kind"], TranslationKey> = {
+  noRoute: "alert.noRoute",
+  unreachable: "alert.unreachable",
+  place: "alert.place",
+  placeSlow: "alert.placeSlow",
+  "hgv.narrow": "alert.hgv.narrow",
+  "hgv.weight": "alert.hgv.weight",
+  "hgv.height": "alert.hgv.height",
+  "hgv.forbidden": "alert.hgv.forbidden",
+  "hgv.unknown": "alert.hgv.unknown",
+  "emergency.time": "alert.emergency.time",
+  "emergency.none": "alert.emergency.none",
+  rd: "closure.rd",
+  overlap: "closure.overlap",
+};
+
+export function formatAlertMessage(alert: Alert): string {
+  const key = ALERT_KIND_TO_KEY[alert.kind];
+  return t(key, alert.params);
+}
+
+export function extractCoordsFromAlert(alert: Alert): [number, number][] {
+  if (alert.geometry.type === "Point") {
+    return [alert.geometry.coordinates];
+  }
+  if (alert.geometry.type === "LineString") {
+    return alert.geometry.coordinates;
+  }
+  if (alert.geometry.type === "MultiLineString") {
+    return alert.geometry.coordinates.flat();
+  }
+  if (alert.geometry.type === "Polygon") {
+    return alert.geometry.coordinates.flat();
+  }
+  return alert.geometry.coordinates.flat(2);
 }

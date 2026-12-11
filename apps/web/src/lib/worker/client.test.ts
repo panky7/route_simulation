@@ -67,6 +67,14 @@ describe("apps/web/src/lib/worker/client & detour display", () => {
     const loadRows = buildLoadStreetRows(index, result);
     expect(loadRows.length).toBeGreaterThan(0);
 
+    // Full M2 3-profile analysis & signage proposal via worker contract
+    const { analysis, durationMs: fullMs } = await client.analyzeFullEvent({
+      closures: toClosureInputs(demoClosures),
+    });
+    expect(fullMs).toBeLessThan(1500);
+    expect(analysis.profiles.car.detours.length).toBeGreaterThan(0);
+    expect(analysis.signs.length).toBeGreaterThan(0);
+
     client.terminate();
   });
 

@@ -4,7 +4,20 @@
   import { onDestroy, onMount } from "svelte";
   import type { Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
   import "maplibre-gl/dist/maplibre-gl.css";
-  import type { Gateway, LoadLevel, NetworkBuild, Place, ProfileResult } from "@deviation/engine";
+  import type {
+    Alert,
+    AnalysisResult,
+    ClosureDirection,
+    ForcedViaInput,
+    Gateway,
+    LoadLevel,
+    NetworkBuild,
+    Place,
+    ProfileResult,
+    Sign,
+    SignEdit,
+    VehicleProfile,
+  } from "@deviation/engine";
   import {
     Button,
     EmptyState,
@@ -22,12 +35,17 @@
     buildDetourDisplayRows,
     buildDetoursGeoJson,
     buildGatewaysGeoJson,
+    buildHgvWarningsGeoJson,
     buildHoverGeoJson,
     buildLoadStreetRows,
     buildNetworkIndex,
     buildPlacesGeoJson,
     buildSectionsGeoJson,
+    buildSignsGeoJson,
+    buildUnreachableGeoJson,
     computeBoundsForCoords,
+    extractCoordsFromAlert,
+    formatAlertMessage,
     type DetourDisplayRow,
     type LoadStreetRow,
     type NetworkIndex,
@@ -46,6 +64,7 @@
     selectClosure,
     toClosureInputs,
     undoEditor,
+    updateClosureDetails,
     type EditorClosure,
     type EditorState,
     type EditorStep,
@@ -54,10 +73,12 @@
   import {
     formatAddedTimeFr,
     formatDateFr,
+    formatDateRangeFr,
     formatDistanceFr,
     formatShortDateFr,
     formatTimeFr,
     t,
+    type EventStatus,
   } from "$lib/i18n/index.js";
   import { initMapLibre } from "$lib/map/browser.js";
   import { OVERLAY_LAYER_IDS, ensureOverlayLayers, updateOverlayData } from "$lib/map/layers.js";
@@ -65,14 +86,39 @@
   import { CHATEAU_LANDON_CENTER, createBasemapStyle } from "$lib/map/style.js";
   import { createEngineWorkerClient, type EngineClient } from "$lib/worker/client.js";
 
-  const EVENT_START = "2027-06-12T04:00:00Z";
-  const EVENT_END = "2027-06-12T17:00:00Z";
-  const EVENT_WINDOW_TEXT = `${formatTimeFr(EVENT_START)} – ${formatTimeFr(EVENT_END)}`;
+  interface Props {
+    data: {
+      user: { id: string; name: string; email: string; role: string } | null;
+      csrfToken: string | null;
+    };
+  }
+
+  interface OverlapItem {
+    eventId: string;
+    name: string;
+    startsAt: string;
+    endsAt: string;
+  }
+
+  const { data }: Props = $props();
+
+  const DEFAULT_START = "2027-06-12T04:00:00Z";
+  const DEFAULT_END = "2027-06-12T17:00:00Z";
 
   const eventId = $derived(page.params.id ?? "demo");
   const isDemo = $derived(eventId === "demo");
-  const eventTitle = $derived(isDemo ? "Brocante de printemps" : t("events.new"));
-  const eventShortSchedule = $derived(`${formatShortDateFr(EVENT_START)}, ${EVENT_WINDOW_TEXT}`);
+
+  let eventTitle = $state("Brocante de printemps");
+  let eventStart = $state(DEFAULT_START);
+  let eventEnd = $state(DEFAULT_END);
+  let eventStatus = $state<EventStatus>("brouillon");
+  let eventVersion = $state(1);
+  let eventNotes = $state("");
+  let savedIndicator = $state(false);
+  let overlaps = $state<OverlapItem[]>([]);
+
+  const eventWindowText = $derived(`${formatTimeFr(eventStart)} – ${formatTimeFr(eventEnd)}`);
+  const eventShortSchedule = $derived(`${formatShortDateFr(eventStart)}, ${eventWindowText}`);
 
   let mapContainer: HTMLDivElement | undefined = $state();
   let mapInstance: MapLibreMap | null = null;
@@ -85,8 +131,11 @@
   let places = $state.raw<Place[]>([]);
 
   let editorState = $state<EditorState>(createEditorState());
+  let expandedClosureId = $state<string | null>(null);
   let activeStep = $state<EditorStep>("closures");
-  let selectedProfile = $state("car");
+  let selectedProfile = $state<VehicleProfile>("car");
+  let forcingVia = $state(false);
+  let forcedVias = $state<ForcedViaInput[]>([]);
 
   let searchQuery = $state("");
   let searchActiveIndex = $state(0);
@@ -96,10 +145,13 @@
   let hasCalculated = $state(false);
   let calcOutdated = $state(false);
   let calcError = $state<string | null>(null);
-  let carResult = $state.raw<ProfileResult | null>(null);
-  let detourRows = $state.raw<DetourDisplayRow[]>([]);
-  let loadRows = $state.raw<LoadStreetRow[]>([]);
+  let analysis = $state.raw<AnalysisResult | null>(null);
   let selectedDetourIndex = $state<number | null>(null);
+
+  let alertAckMap = $state<Record<string, { checked: boolean; comment: string }>>({});
+  let signEdits = $state<SignEdit[]>([]);
+  let manualSigns = $state<Sign[]>([]);
+  let showPublishConfirm = $state(false);
 
   let hoveredSectionId = $state<number | null>(null);
   let hoverTooltip = $state<{ x: number; y: number; name: string; lengthM: number } | null>(null);
@@ -113,17 +165,47 @@
 
   const profileOptions: readonly SegmentOption[] = [
     { value: "car", label: t("profile.car") },
-    { value: "hgv", label: t("profile.hgv"), disabled: true },
-    { value: "emergency", label: t("profile.emergency"), disabled: true },
+    { value: "hgv", label: t("profile.hgv") },
+    { value: "emergency", label: t("profile.emergency") },
   ];
 
   const searchHits = $derived<StreetSearchHit[]>(
     network ? searchCommuneStreets(network, searchQuery, 8) : [],
   );
 
-  const rdClosures = $derived(editorState.closures.filter((c) => c.isDepartmentalRoad));
-  const noRoutePairs = $derived(carResult?.noRoute ?? []);
-  const alertCount = $derived(noRoutePairs.length + rdClosures.length);
+  const activeProfileResult = $derived<ProfileResult | null>(
+    analysis ? analysis.profiles[selectedProfile] : null,
+  );
+
+  const detourRows = $derived<DetourDisplayRow[]>(
+    networkIndex && activeProfileResult
+      ? buildDetourDisplayRows(networkIndex, activeProfileResult, gateways, places)
+      : [],
+  );
+
+  const loadRows = $derived<LoadStreetRow[]>(
+    networkIndex && activeProfileResult
+      ? buildLoadStreetRows(networkIndex, activeProfileResult)
+      : [],
+  );
+
+  const allAlerts = $derived<Alert[]>(analysis?.alerts ?? []);
+  const blockingAlerts = $derived(allAlerts.filter((a) => a.severity === "bloquant"));
+  const checkAlerts = $derived(allAlerts.filter((a) => a.severity === "a_verifier"));
+  const alertCount = $derived(allAlerts.length);
+  const signsList = $derived<Sign[]>(
+    manualSigns.length > 0 ? manualSigns : (analysis?.signs ?? []),
+  );
+
+  const showSendAsPrimary = $derived(
+    hasCalculated &&
+      !calcOutdated &&
+      !isCalculating &&
+      blockingAlerts.length === 0 &&
+      (activeStep === "alerts" || activeStep === "signs") &&
+      eventStatus === "brouillon",
+  );
+
   const dataDateText = $derived(
     network ? t("data.date", { date: formatDateFr(network.osmTimestamp) }) : "",
   );
@@ -131,6 +213,18 @@
   const autoRecompute = createDebouncer(600, () => {
     void runCalculation(false);
   });
+
+  const autoSave = createDebouncer(1200, () => {
+    void persistEventDraft();
+  });
+
+  function authHeaders(): Record<string, string> {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (data.csrfToken) {
+      headers["x-csrf-token"] = data.csrfToken;
+    }
+    return headers;
+  }
 
   function prefersReducedMotion(): boolean {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -163,6 +257,23 @@
     if (!mapInstance || !mapReady || !networkIndex) return;
     updateOverlayData(mapInstance, {
       hover: buildHoverGeoJson(networkIndex, sectionId),
+    });
+  }
+
+  function syncAnalysisOverlays(): void {
+    if (!mapInstance || !mapReady) return;
+    if (!analysis) {
+      updateOverlayData(mapInstance, {
+        hgvWarnings: { type: "FeatureCollection", features: [] },
+        unreachable: { type: "FeatureCollection", features: [] },
+        signs: { type: "FeatureCollection", features: [] },
+      });
+      return;
+    }
+    updateOverlayData(mapInstance, {
+      hgvWarnings: buildHgvWarningsGeoJson(analysis.alerts),
+      unreachable: buildUnreachableGeoJson(analysis),
+      signs: buildSignsGeoJson(signsList),
     });
   }
 
@@ -210,7 +321,6 @@
         const local = elapsed - idx * staggerMs;
         if (local <= 0) return 0;
         const linear = Math.min(1, local / drawDurationMs);
-        // ease-out cubic
         return 1 - (1 - linear) ** 3;
       });
 
@@ -243,6 +353,10 @@
       calcOutdated = true;
       autoRecompute.schedule();
     }
+    if (!isDemo && data.user) {
+      savedIndicator = false;
+      autoSave.schedule();
+    }
   }
 
   function showToast(message: string, undoable = false): void {
@@ -250,22 +364,25 @@
     toastUndoable = undoable;
   }
 
-  function flyToSectionIds(sectionIds: readonly number[]): void {
-    if (!mapInstance || !mapReady || !networkIndex) return;
-    const allCoords: [number, number][] = [];
-    for (const sid of sectionIds) {
-      const coords = networkIndex.decodedSectionCoords.get(sid);
-      if (coords) {
-        allCoords.push(...coords);
-      }
-    }
-    const bounds = computeBoundsForCoords(allCoords);
+  function flyToCoords(coords: readonly [number, number][]): void {
+    if (!mapInstance || !mapReady) return;
+    const bounds = computeBoundsForCoords(coords);
     if (!bounds) return;
     mapInstance.fitBounds(bounds, {
       padding: 80,
       maxZoom: 16,
       duration: prefersReducedMotion() ? 0 : 600,
     });
+  }
+
+  function flyToSectionIds(sectionIds: readonly number[]): void {
+    if (!networkIndex) return;
+    const allCoords: [number, number][] = [];
+    for (const sid of sectionIds) {
+      const coords = networkIndex.decodedSectionCoords.get(sid);
+      if (coords) allCoords.push(...coords);
+    }
+    flyToCoords(allCoords);
   }
 
   function handleSelectSearchHit(hit: StreetSearchHit): void {
@@ -280,12 +397,9 @@
 
   function handleSearchKeydown(event: KeyboardEvent): void {
     if (searchHits.length === 0) {
-      if (event.key === "Escape") {
-        searchOpen = false;
-      }
+      if (event.key === "Escape") searchOpen = false;
       return;
     }
-
     if (event.key === "ArrowDown") {
       event.preventDefault();
       searchOpen = true;
@@ -297,9 +411,7 @@
     } else if (event.key === "Enter") {
       event.preventDefault();
       const target = searchHits[searchActiveIndex] ?? searchHits[0];
-      if (target) {
-        handleSelectSearchHit(target);
-      }
+      if (target) handleSelectSearchHit(target);
     } else if (event.key === "Escape") {
       searchOpen = false;
     }
@@ -307,6 +419,7 @@
 
   function handleRemoveClosure(closureId: string): void {
     editorState = removeClosure(editorState, closureId);
+    if (expandedClosureId === closureId) expandedClosureId = null;
     notifyClosuresChanged();
     showToast(t("closure.removed"), true);
   }
@@ -325,8 +438,17 @@
 
   function handleSelectClosureRow(closure: EditorClosure): void {
     editorState = selectClosure(editorState, closure.id);
+    expandedClosureId = expandedClosureId === closure.id ? null : closure.id;
     syncClosureLayers();
     flyToSectionIds(closure.sectionIds);
+  }
+
+  function handleUpdateClosure(
+    closureId: string,
+    patch: Parameters<typeof updateClosureDetails>[2],
+  ): void {
+    editorState = updateClosureDetails(editorState, closureId, patch);
+    notifyClosuresChanged();
   }
 
   function handleSelectDetourRow(index: number): void {
@@ -336,16 +458,91 @@
 
     if (selectedDetourIndex !== null) {
       const row = detourRows[selectedDetourIndex];
-      if (row && mapInstance && mapReady) {
-        const bounds = computeBoundsForCoords(row.coords);
-        if (bounds) {
-          mapInstance.fitBounds(bounds, {
-            padding: 72,
-            maxZoom: 15.5,
-            duration: prefersReducedMotion() ? 0 : 600,
-          });
+      if (row) flyToCoords(row.coords);
+    }
+  }
+
+  function handleProfileChange(next: string): void {
+    if (next === "car" || next === "hgv" || next === "emergency") {
+      selectedProfile = next;
+      selectedDetourIndex = null;
+      cancelDetourAnimation();
+      renderDetourLayersStatic(detourRows);
+    }
+  }
+
+  async function persistEventDraft(): Promise<void> {
+    if (isDemo || !data.user || !network || !networkIndex) return;
+    try {
+      const closurePayloads = editorState.closures.map((c) => {
+        const refs = c.sectionIds
+          .map((sid) => networkIndex!.sectionById.get(sid)?.ref)
+          .filter((r): r is NonNullable<typeof r> => r !== undefined);
+        const coords: [number, number][] = [];
+        for (const sid of c.sectionIds) {
+          const pts = networkIndex!.decodedSectionCoords.get(sid);
+          if (pts) coords.push(...pts);
         }
+        return {
+          id: c.id,
+          sectionRefs: refs,
+          startOffset: c.startOffset ?? 0,
+          endOffset: c.endOffset ?? 1,
+          direction: c.direction,
+          startsAt: c.startsAt,
+          endsAt: c.endsAt,
+          excRiverains: c.exceptions.riverains,
+          excSecours: c.exceptions.secours,
+          excBus: c.exceptions.bus,
+          excLivraisons: c.exceptions.livraisons,
+          geometry: {
+            type: "LineString" as const,
+            coordinates:
+              coords.length >= 2
+                ? coords
+                : ([
+                    [2.7014, 48.1496],
+                    [2.702, 48.15],
+                  ] as [number, number][]),
+          },
+          label: c.label,
+        };
+      });
+
+      const alertAcksPayload = Object.entries(alertAckMap)
+        .filter(([, entry]) => entry.checked)
+        .map(([alertKey, entry]) => ({ alertKey, comment: entry.comment || null }));
+
+      const response = await fetch(`/api/events/${encodeURIComponent(eventId)}`, {
+        method: "PATCH",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          version: eventVersion,
+          notes: eventNotes || null,
+          closures: closurePayloads,
+          alertAcks: alertAcksPayload,
+          signEdits: signEdits.map((se) => ({
+            signKey: se.signKey,
+            action: se.action,
+            payload: se.payload ?? {},
+          })),
+        }),
+      });
+
+      if (response.ok) {
+        const updated = (await response.json()) as {
+          event?: { version: number; status: EventStatus };
+          overlaps?: OverlapItem[];
+        };
+        if (updated.event) {
+          eventVersion = updated.event.version;
+          eventStatus = updated.event.status;
+        }
+        if (updated.overlaps) overlaps = updated.overlaps;
+        savedIndicator = true;
       }
+    } catch {
+      // Offline safe
     }
   }
 
@@ -357,32 +554,131 @@
 
     try {
       const inputs = toClosureInputs(editorState.closures);
-      const { result } = await engineClient.computeCarDetours(inputs);
-      carResult = result;
+      const { analysis: nextAnalysis } = await engineClient.analyzeFullEvent({
+        closures: inputs,
+        forcedVias,
+        signEdits,
+      });
+
+      analysis = nextAnalysis;
+      manualSigns = nextAnalysis.signs;
       hasCalculated = true;
       calcOutdated = false;
       selectedDetourIndex = null;
 
-      const rows = buildDetourDisplayRows(networkIndex, result, gateways, places);
-      detourRows = rows;
-      loadRows = buildLoadStreetRows(networkIndex, result);
+      const currentRows = buildDetourDisplayRows(
+        networkIndex,
+        nextAnalysis.profiles[selectedProfile],
+        gateways,
+        places,
+      );
 
-      const totalAlerts = result.noRoute.length + rdClosures.length;
       liveAnnouncement = t("calc.done.live", {
-        detours: rows.length,
-        alerts: totalAlerts,
+        detours: currentRows.length,
+        alerts: nextAnalysis.alerts.length,
       });
 
       if (switchToDetoursTab) {
         activeStep = "detours";
       }
 
-      animateDetoursDrawIn(rows);
+      syncAnalysisOverlays();
+      animateDetoursDrawIn(currentRows);
+
+      if (!isDemo && data.user) {
+        void fetch(`/api/events/${encodeURIComponent(eventId)}/analysis`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            eventVersion,
+            buildId: nextAnalysis.buildId,
+            inputHash: nextAnalysis.inputHash,
+            result: nextAnalysis,
+          }),
+        });
+      }
     } catch {
       calcError = t("calc.failed");
     } finally {
       isCalculating = false;
     }
+  }
+
+  function handleAddManualSign(): void {
+    const nextNum = signsList.reduce((acc, s) => Math.max(acc, s.number), 0) + 1;
+    const center = mapInstance
+      ? mapInstance.getCenter()
+      : { lng: CHATEAU_LANDON_CENTER[0], lat: CHATEAU_LANDON_CENTER[1] };
+    const key = `manual-${Date.now()}`;
+    const newSign: Sign = {
+      key,
+      number: nextNum,
+      type: "deviation",
+      lon: center.lng,
+      lat: center.lat,
+      facingDeg: 0,
+      street: t("app.commune"),
+      label: t("sign.type.deviation"),
+    };
+    signEdits = [
+      ...signEdits,
+      {
+        signKey: key,
+        action: "add",
+        payload: {
+          type: newSign.type,
+          lon: newSign.lon,
+          lat: newSign.lat,
+          facingDeg: newSign.facingDeg,
+          street: newSign.street,
+          label: newSign.label,
+        },
+      },
+    ];
+    manualSigns = [...signsList, newSign];
+    syncAnalysisOverlays();
+    showToast(t("sign.add"));
+    if (!isDemo && data.user) autoSave.schedule();
+  }
+
+  function handleRelabelSign(signKey: string, label: string): void {
+    manualSigns = signsList.map((s) => (s.key === signKey ? { ...s, label } : s));
+    signEdits = [
+      ...signEdits.filter((e) => !(e.signKey === signKey && e.action === "relabel")),
+      { signKey, action: "relabel", payload: { label } },
+    ];
+    if (!isDemo && data.user) autoSave.schedule();
+  }
+
+  function handleDeleteSign(signKey: string): void {
+    manualSigns = signsList.filter((s) => s.key !== signKey);
+    signEdits = [...signEdits, { signKey, action: "delete", payload: {} }];
+    syncAnalysisOverlays();
+    if (!isDemo && data.user) autoSave.schedule();
+  }
+
+  async function handleTransition(target: "a_valider" | "publie" | "annule"): Promise<void> {
+    if (target === "a_valider" && blockingAlerts.length > 0) {
+      showToast(t("alert.cannotSend"));
+      return;
+    }
+    if (!isDemo && data.user) {
+      const response = await fetch(`/api/events/${encodeURIComponent(eventId)}/transition`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ to: target, expectedVersion: eventVersion }),
+      });
+      if (!response.ok) {
+        const err = (await response.json()) as { message?: string };
+        showToast(err.message ?? t("alert.cannotSend"));
+        return;
+      }
+    }
+    eventStatus = target;
+    showPublishConfirm = false;
+    if (target === "a_valider") showToast(t("wf.sent"));
+    else if (target === "publie") showToast(t("wf.published"));
+    else showToast(t("wf.cancelled"));
   }
 
   function handleZoomIn(): void {
@@ -473,14 +769,6 @@
     return parts.join(", ");
   }
 
-  function resolveTargetName(id: string): string {
-    const gw = gateways.find((g) => g.id === id);
-    if (gw) return gw.name;
-    const pl = places.find((p) => p.id === id);
-    if (pl) return pl.name;
-    return id;
-  }
-
   function populateInitialMapData(): void {
     if (!mapInstance || !mapReady || !network || !networkIndex) return;
     updateOverlayData(mapInstance, {
@@ -489,6 +777,7 @@
       places: buildPlacesGeoJson(places),
     });
     syncClosureLayers();
+    syncAnalysisOverlays();
   }
 
   onMount(() => {
@@ -516,7 +805,7 @@
         populateInitialMapData();
 
         map.on("mousemove", OVERLAY_LAYER_IDS.sectionsHit, (ev: MapLayerMouseEvent) => {
-          if (activeStep !== "closures") {
+          if (activeStep !== "closures" && !forcingVia) {
             if (hoveredSectionId !== null) {
               hoveredSectionId = null;
               hoverTooltip = null;
@@ -556,11 +845,38 @@
         });
 
         map.on("click", OVERLAY_LAYER_IDS.sectionsHit, (ev: MapLayerMouseEvent) => {
-          if (activeStep !== "closures" || !network) return;
+          if (!network) return;
           const feat = ev.features?.[0];
           const sectionIdRaw = feat?.properties?.["sectionId"];
           const sectionId = typeof sectionIdRaw === "number" ? sectionIdRaw : Number(sectionIdRaw);
           if (!Number.isFinite(sectionId)) return;
+
+          if (forcingVia && activeStep === "detours" && selectedDetourIndex !== null) {
+            const targetDetour = activeProfileResult?.detours[selectedDetourIndex];
+            if (targetDetour) {
+              forcedVias = [
+                ...forcedVias.filter(
+                  (v) =>
+                    !(
+                      v.from === targetDetour.from &&
+                      v.to === targetDetour.to &&
+                      v.profile === selectedProfile
+                    ),
+                ),
+                {
+                  profile: selectedProfile,
+                  from: targetDetour.from,
+                  to: targetDetour.to,
+                  viaSectionId: sectionId,
+                },
+              ];
+              forcingVia = false;
+              void runCalculation(false);
+            }
+            return;
+          }
+
+          if (activeStep !== "closures") return;
 
           if (ev.originalEvent.shiftKey) {
             editorState = extendClosureToSection(
@@ -600,9 +916,36 @@
         places = plData;
 
         if (isDemo) {
+          eventTitle = "Brocante de printemps";
           editorState = createEditorState(createDemoClosures(netData));
         } else {
+          eventTitle = t("events.new");
           editorState = createEditorState([]);
+          try {
+            const evRes = await fetch(`/api/events/${encodeURIComponent(eventId)}`);
+            if (evRes.ok && !destroyed) {
+              const detail = (await evRes.json()) as {
+                event: {
+                  name: string;
+                  startsAt: string;
+                  endsAt: string;
+                  status: EventStatus;
+                  version: number;
+                  notes: string | null;
+                };
+                overlaps?: OverlapItem[];
+              };
+              eventTitle = detail.event.name;
+              eventStart = detail.event.startsAt;
+              eventEnd = detail.event.endsAt;
+              eventStatus = detail.event.status;
+              eventVersion = detail.event.version;
+              eventNotes = detail.event.notes ?? "";
+              overlaps = detail.overlaps ?? [];
+            }
+          } catch {
+            // Keep offline draft fallback
+          }
         }
 
         await client.loadNetwork(netData, gwData, plData);
@@ -623,6 +966,7 @@
 
   onDestroy(() => {
     autoRecompute.cancel();
+    autoSave.cancel();
     cancelDetourAnimation();
     engineClient?.terminate();
     engineClient = null;
@@ -638,19 +982,22 @@
 </svelte:head>
 
 <div class="editor-shell">
-  <TopBar activeNav="events" />
+  <TopBar activeNav="events" userName={data.user?.name ?? "Agnès"} />
 
   <div class="editor-workspace">
     <!-- Left docked 400 px panel (design.md §5.1) -->
     <aside class="editor-panel" aria-label={eventTitle}>
       <div class="panel-header">
-        <a class="panel-back t-small" href={resolve("/")}>
+        <a class="panel-back t-small" href={resolve("/(staff)/app/evenements")}>
           ← {t("event.back")}
         </a>
         <h1 class="panel-title t-h2">{eventTitle}</h1>
         <p class="panel-schedule t-small">{eventShortSchedule}</p>
-        <div class="panel-status">
-          <StatusBadge status="brouillon" />
+        <div class="panel-status-row">
+          <StatusBadge status={eventStatus} />
+          {#if savedIndicator}
+            <span class="t-small panel-saved">{t("event.saved")}</span>
+          {/if}
         </div>
       </div>
 
@@ -707,7 +1054,8 @@
             activeStep = "signs";
           }}
         >
-          4 {t("step.signs")}
+          4 {t("step.signs")}{#if hasCalculated}
+            · {signsList.length}{/if}
         </button>
       </div>
 
@@ -718,6 +1066,19 @@
             {calcError}
           </div>
         {/if}
+
+        {#if eventStatus === "valide"}
+          <p class="panel-banner t-small">{t("wf.editAfterApproval")}</p>
+        {/if}
+
+        {#each overlaps as ov (ov.eventId)}
+          <p class="panel-banner t-small">
+            {t("closure.overlap", {
+              name: ov.name,
+              dates: formatDateRangeFr(ov.startsAt, ov.endsAt),
+            })}
+          </p>
+        {/each}
 
         {#if calcOutdated && hasCalculated}
           <p class="panel-banner t-small">{t("calc.outdated")}</p>
@@ -798,7 +1159,9 @@
               {#each editorState.closures as closure (closure.id)}
                 <StreetRow
                   streetName={closure.label}
-                  windowText={EVENT_WINDOW_TEXT}
+                  windowText={closure.startsAt && closure.endsAt
+                    ? `${formatTimeFr(closure.startsAt)} – ${formatTimeFr(closure.endsAt)}`
+                    : eventWindowText}
                   exceptionsText={formatClosureExceptions(closure)}
                   selected={editorState.selectedClosureId === closure.id}
                   onclick={() => handleSelectClosureRow(closure)}
@@ -809,8 +1172,130 @@
                     </Button>
                   {/snippet}
                 </StreetRow>
+
                 {#if closure.isDepartmentalRoad}
                   <p class="rd-reminder t-small">{t("closure.rd")}</p>
+                {/if}
+
+                {#if expandedClosureId === closure.id}
+                  <div class="closure-details">
+                    <fieldset class="details-fieldset">
+                      <legend class="t-small details-legend">{t("closure.direction.label")}</legend>
+                      <select
+                        class="details-input"
+                        aria-label={t("closure.direction.label")}
+                        value={closure.direction}
+                        onchange={(e) => {
+                          const dir = (e.currentTarget as HTMLSelectElement)
+                            .value as ClosureDirection;
+                          handleUpdateClosure(closure.id, { direction: dir });
+                        }}
+                      >
+                        <option value="both">{t("closure.direction.both")}</option>
+                        <option value="forward">
+                          {t("closure.direction.one", { direction: "A → B" })}
+                        </option>
+                        <option value="backward">
+                          {t("closure.direction.one", { direction: "B → A" })}
+                        </option>
+                      </select>
+                    </fieldset>
+
+                    <fieldset class="details-fieldset">
+                      <legend class="t-small details-legend">{t("closure.exceptions.label")}</legend
+                      >
+                      <div class="details-checks">
+                        <label class="details-check t-small">
+                          <input
+                            type="checkbox"
+                            checked={closure.exceptions.riverains}
+                            onchange={(e) =>
+                              handleUpdateClosure(closure.id, {
+                                exceptions: {
+                                  riverains: (e.currentTarget as HTMLInputElement).checked,
+                                },
+                              })}
+                          />
+                          <span>{t("closure.exceptions.riverains")}</span>
+                        </label>
+                        <label class="details-check t-small">
+                          <input
+                            type="checkbox"
+                            checked={closure.exceptions.secours}
+                            onchange={(e) =>
+                              handleUpdateClosure(closure.id, {
+                                exceptions: {
+                                  secours: (e.currentTarget as HTMLInputElement).checked,
+                                },
+                              })}
+                          />
+                          <span>{t("closure.exceptions.secours")}</span>
+                        </label>
+                        <label class="details-check t-small">
+                          <input
+                            type="checkbox"
+                            checked={closure.exceptions.bus}
+                            onchange={(e) =>
+                              handleUpdateClosure(closure.id, {
+                                exceptions: {
+                                  bus: (e.currentTarget as HTMLInputElement).checked,
+                                },
+                              })}
+                          />
+                          <span>{t("closure.exceptions.bus")}</span>
+                        </label>
+                        <label class="details-check t-small">
+                          <input
+                            type="checkbox"
+                            checked={closure.exceptions.livraisons}
+                            onchange={(e) =>
+                              handleUpdateClosure(closure.id, {
+                                exceptions: {
+                                  livraisons: (e.currentTarget as HTMLInputElement).checked,
+                                },
+                              })}
+                          />
+                          <span>{t("closure.exceptions.livraisons")}</span>
+                        </label>
+                      </div>
+                    </fieldset>
+
+                    <div class="details-range-row">
+                      <label class="t-small details-range">
+                        <span
+                          >{t("event.start.label")} ({Math.round((closure.startOffset ?? 0) * 100)} %)</span
+                        >
+                        <input
+                          type="range"
+                          min="0"
+                          max="90"
+                          step="5"
+                          value={Math.round((closure.startOffset ?? 0) * 100)}
+                          onchange={(e) =>
+                            handleUpdateClosure(closure.id, {
+                              startOffset:
+                                Number((e.currentTarget as HTMLInputElement).value) / 100,
+                            })}
+                        />
+                      </label>
+                      <label class="t-small details-range">
+                        <span
+                          >{t("event.end.label")} ({Math.round((closure.endOffset ?? 1) * 100)} %)</span
+                        >
+                        <input
+                          type="range"
+                          min="10"
+                          max="100"
+                          step="5"
+                          value={Math.round((closure.endOffset ?? 1) * 100)}
+                          onchange={(e) =>
+                            handleUpdateClosure(closure.id, {
+                              endOffset: Number((e.currentTarget as HTMLInputElement).value) / 100,
+                            })}
+                        />
+                      </label>
+                    </div>
+                  </div>
                 {/if}
               {/each}
             </div>
@@ -819,10 +1304,28 @@
           <div class="detours-controls">
             <SegmentedControl
               options={profileOptions}
-              bind:value={selectedProfile}
+              value={selectedProfile}
+              onchange={handleProfileChange}
               ariaLabel={t("step.detours")}
             />
           </div>
+
+          {#if selectedDetourIndex !== null}
+            <div class="force-via-bar">
+              <Button
+                variant="secondary"
+                ariaPressed={forcingVia}
+                onclick={() => {
+                  forcingVia = !forcingVia;
+                }}
+              >
+                {t("detour.force")}
+              </Button>
+              {#if forcingVia}
+                <p class="t-small panel-hint">{t("detour.force.hint")}</p>
+              {/if}
+            </div>
+          {/if}
 
           {#if detourRows.length === 0}
             <EmptyState message={t("detour.none")} />
@@ -876,41 +1379,223 @@
           {#if alertCount === 0}
             <p class="alerts-ok t-body">{t("alert.none")}</p>
           {:else}
-            <div class="alerts-list">
-              {#each noRoutePairs as pair (`${pair.from}-${pair.to}`)}
-                <WarningRow
-                  severity="blocking"
-                  title={t("alert.noRoute", {
-                    from: resolveTargetName(pair.from),
-                    to: resolveTargetName(pair.to),
-                  })}
-                  description={t("alert.cannotSend")}
-                />
-              {/each}
-              {#each rdClosures as closure (closure.id)}
-                <WarningRow
-                  severity="check"
-                  title={`${closure.label} — ${t("closure.rd")}`}
-                  onShowOnMap={() => flyToSectionIds(closure.sectionIds)}
-                />
+            {#if blockingAlerts.length > 0}
+              <section class="alerts-group" aria-labelledby="alerts-blocking-heading">
+                <h2 id="alerts-blocking-heading" class="t-h3">{t("alert.blocking")}</h2>
+                <p class="t-small panel-hint">{t("alert.cannotSend")}</p>
+                <div class="alerts-list">
+                  {#each blockingAlerts as alert (alert.key)}
+                    <WarningRow
+                      severity="blocking"
+                      title={formatAlertMessage(alert)}
+                      onShowOnMap={() => flyToCoords(extractCoordsFromAlert(alert))}
+                    />
+                  {/each}
+                </div>
+              </section>
+            {/if}
+
+            {#if checkAlerts.length > 0}
+              <section class="alerts-group" aria-labelledby="alerts-check-heading">
+                <h2 id="alerts-check-heading" class="t-h3">{t("alert.check")}</h2>
+                <div class="alerts-list">
+                  {#each checkAlerts as alert (alert.key)}
+                    {@const ack = alertAckMap[alert.key] ?? { checked: false, comment: "" }}
+                    <WarningRow
+                      severity="check"
+                      title={formatAlertMessage(alert)}
+                      checked={ack.checked}
+                      comment={ack.comment}
+                      onCheckChange={(checked) => {
+                        alertAckMap = {
+                          ...alertAckMap,
+                          [alert.key]: { ...ack, checked },
+                        };
+                        if (!isDemo && data.user) autoSave.schedule();
+                      }}
+                      onCommentChange={(comment) => {
+                        alertAckMap = {
+                          ...alertAckMap,
+                          [alert.key]: { ...ack, comment },
+                        };
+                        if (!isDemo && data.user) autoSave.schedule();
+                      }}
+                      onShowOnMap={() => flyToCoords(extractCoordsFromAlert(alert))}
+                    />
+                  {/each}
+                </div>
+              </section>
+            {/if}
+          {/if}
+        {:else}
+          <div class="signs-toolbar">
+            <Button variant="secondary" onclick={handleAddManualSign}>
+              {t("sign.add")}
+            </Button>
+            <p class="t-small panel-hint">{t("sign.move.hint")}</p>
+          </div>
+
+          {#if signsList.length === 0}
+            <EmptyState message={t("sign.move.hint")} />
+          {:else}
+            <div class="signs-list">
+              {#each signsList as sign (sign.key)}
+                <div class="sign-row">
+                  <div class="sign-row__top">
+                    <span class="sign-num t-figure">{sign.number}</span>
+                    <button
+                      type="button"
+                      class="sign-row__title"
+                      onclick={() => flyToCoords([[sign.lon, sign.lat]])}
+                    >
+                      <span class="t-street">{sign.street}</span>
+                      <span class="t-small panel-hint">{t(`sign.type.${sign.type}`)}</span>
+                    </button>
+                    <Button variant="quiet" onclick={() => handleDeleteSign(sign.key)}>
+                      {t("sign.delete")}
+                    </Button>
+                  </div>
+                  <input
+                    type="text"
+                    class="details-input"
+                    aria-label={t(`sign.type.${sign.type}`)}
+                    value={sign.label}
+                    onchange={(e) =>
+                      handleRelabelSign(sign.key, (e.currentTarget as HTMLInputElement).value)}
+                  />
+                </div>
               {/each}
             </div>
           {/if}
-        {:else}
-          <EmptyState message={t("sign.move.hint")} />
+
+          <section class="exports-box" aria-labelledby="exports-heading">
+            <h2 id="exports-heading" class="t-h3">{t("export.title")}</h2>
+            <ul class="exports-links">
+              <li>
+                <a
+                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=pdf-a4"
+                >
+                  {t("export.pdf.a4")}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=pdf-a3"
+                >
+                  {t("export.pdf.a3")}
+                </a>
+              </li>
+              <li>
+                <a href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=png">
+                  {t("export.png")}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="{resolve('/')}api/events/{encodeURIComponent(
+                    eventId,
+                  )}/export?format=geojson"
+                >
+                  {t("export.geojson")}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="{resolve('/')}api/events/{encodeURIComponent(
+                    eventId,
+                  )}/export?format=signs-pdf"
+                >
+                  {t("sign.export.pdf")}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="{resolve('/')}api/events/{encodeURIComponent(
+                    eventId,
+                  )}/export?format=signs-csv"
+                >
+                  {t("sign.export.csv")}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=qr-svg"
+                >
+                  {t("export.qr")}
+                </a>
+              </li>
+            </ul>
+
+            <div class="workflow-links">
+              <a
+                class="t-small"
+                href={resolve("/(staff)/app/evenements/[id]/validation", { id: eventId })}
+              >
+                {t("wf.approve")}
+              </a>
+
+              {#if eventStatus === "valide"}
+                <Button
+                  variant="secondary"
+                  onclick={() => {
+                    showPublishConfirm = !showPublishConfirm;
+                  }}
+                >
+                  {t("wf.publish")}
+                </Button>
+              {/if}
+
+              {#if showPublishConfirm}
+                <div class="panel-banner">
+                  <p class="t-small">{t("wf.publish.confirm")}</p>
+                  <Button variant="secondary" onclick={() => void handleTransition("publie")}>
+                    {t("wf.publish")}
+                  </Button>
+                </div>
+              {/if}
+
+              {#if eventStatus !== "annule"}
+                <Button variant="danger" onclick={() => void handleTransition("annule")}>
+                  {t("wf.cancel")}
+                </Button>
+              {/if}
+            </div>
+
+            {#if eventStatus === "termine"}
+              <div class="notes-box">
+                <label class="t-small" for="wf-notes">{t("wf.notes")}</label>
+                <p class="t-small panel-hint">{t("wf.notes.hint")}</p>
+                <textarea
+                  id="wf-notes"
+                  rows="3"
+                  class="details-input"
+                  bind:value={eventNotes}
+                  oninput={() => {
+                    if (!isDemo && data.user) autoSave.schedule();
+                  }}
+                ></textarea>
+              </div>
+            {/if}
+          </section>
         {/if}
       </div>
 
       <!-- Pinned footer with THE single yellow primary button (design.md §5.1 & §6) -->
       <div class="panel-footer">
-        <Button
-          variant="primary"
-          fullWidth
-          disabled={isCalculating || !network || editorState.closures.length === 0}
-          onclick={() => void runCalculation(true)}
-        >
-          {isCalculating ? t("calc.running") : t("calc.run")}
-        </Button>
+        {#if showSendAsPrimary}
+          <Button variant="primary" fullWidth onclick={() => void handleTransition("a_valider")}>
+            {t("wf.send")}
+          </Button>
+        {:else}
+          <Button
+            variant="primary"
+            fullWidth
+            disabled={isCalculating || !network || editorState.closures.length === 0}
+            onclick={() => void runCalculation(true)}
+          >
+            {isCalculating ? t("calc.running") : t("calc.run")}
+          </Button>
+        {/if}
 
         {#if dataDateText}
           <p class="panel-data-date t-small">{dataDateText}</p>
@@ -1066,7 +1751,6 @@
     min-height: 0;
   }
 
-  /* Left docked panel: 400 px on >= 1280 px, 360 px on 960..1279 px (design.md §5.1 & §9) */
   .editor-panel {
     width: var(--panel-w);
     flex: 0 0 var(--panel-w);
@@ -1110,8 +1794,15 @@
     color: var(--c-slate-2);
   }
 
-  .panel-status {
+  .panel-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding-top: var(--s-1);
+  }
+
+  .panel-saved {
+    color: var(--c-green);
   }
 
   .panel-steps {
@@ -1162,6 +1853,9 @@
     background-color: var(--c-stone);
     color: var(--c-slate);
     border-left: 3px solid var(--c-river);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
   }
 
   .panel-banner--error {
@@ -1252,8 +1946,73 @@
     border-left: 3px solid var(--c-yellow);
   }
 
+  .closure-details {
+    padding: var(--s-3);
+    background-color: var(--c-stone);
+    border-bottom: 1px solid var(--c-line);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .details-fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .details-legend {
+    color: var(--c-slate);
+    font-weight: 600;
+  }
+
+  .details-input {
+    width: 100%;
+    min-height: 36px;
+    padding: var(--s-1) var(--s-2);
+    background-color: var(--c-paper);
+    color: var(--c-slate);
+    border: 1px solid var(--c-line);
+    border-radius: var(--r-control);
+    font: var(--t-small);
+  }
+
+  .details-checks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-1) var(--s-2);
+  }
+
+  .details-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    cursor: pointer;
+  }
+
+  .details-range-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-2);
+  }
+
+  .details-range {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
   .detours-controls {
     padding-bottom: var(--s-2);
+  }
+
+  .force-via-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
   }
 
   .detour-list {
@@ -1282,10 +2041,7 @@
     box-shadow: inset 3px 0 0 var(--c-river);
   }
 
-  .detour-row__route {
-    color: var(--c-slate);
-  }
-
+  .detour-row__route,
   .detour-row__metrics {
     color: var(--c-slate);
   }
@@ -1360,8 +2116,99 @@
     font-weight: 500;
   }
 
+  .alerts-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
   .alerts-list {
     border-top: 1px solid var(--c-line);
+  }
+
+  .signs-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-2);
+  }
+
+  .signs-list {
+    border-top: 1px solid var(--c-line);
+  }
+
+  .sign-row {
+    padding: var(--s-2) 0;
+    border-bottom: 1px solid var(--c-line);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .sign-row__top {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .sign-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--r-sign);
+    background-color: var(--c-yellow);
+    border: 2px solid var(--c-slate);
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .sign-row__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .exports-box {
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--c-line);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .exports-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    font: var(--t-small);
+  }
+
+  .workflow-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-2);
+    padding-top: var(--s-2);
+    border-top: 1px solid var(--c-line);
+  }
+
+  .notes-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
   }
 
   .panel-footer {
@@ -1377,7 +2224,6 @@
     color: var(--c-slate-2);
   }
 
-  /* Map stage */
   .editor-map-stage {
     position: relative;
     flex: 1 1 auto;

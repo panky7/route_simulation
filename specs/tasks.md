@@ -68,11 +68,11 @@ Dependencies are shown as `← T-xx`.
   Magic link, sessions, rate limiting, CSRF, `authorize()` with role tests, admin user management.
   *REQ:* SEC-01, SEC-02, SEC-04, WF-06. *Done:* a test per role per action in the permissions table.
 
-- [ ] **T-15 Events: create, save, duplicate** ← T-13, T-09
+- [x] **T-15 Events: create, save, duplicate** ← T-13, T-09
   Event form, autosave with optimistic locking, duplicate with new dates (closures, sign edits and notes copied), templates.
   *REQ:* EVT-01, EVT-08, EVT-09, EVT-12, WF-08 (copy notes).
 
-- [ ] **T-16 Closure details** ← T-15
+- [x] **T-16 Closure details** ← T-15
   Time windows, exceptions, one-direction closure, partial closure with drag handles, route départementale reminder.
   *REQ:* EVT-04, EVT-05, EVT-06, EVT-10.
 
@@ -84,19 +84,19 @@ Dependencies are shown as `← T-xx`.
   Load index, reachability, sensitive places, emergency times, HGV checks, alert classification with stable keys.
   *REQ:* DEV-04, DEV-07, IMP-01 → IMP-06, IMP-08. *Done:* golden scenarios cover each alert kind.
 
-- [ ] **T-19 Alerts panel** ← T-18, T-15
+- [x] **T-19 Alerts panel** ← T-18, T-15
   `design.md` §5.3, acknowledgements with comments, blocking warnings prevent sending for approval.
   *REQ:* IMP-09, IMP-10.
 
-- [ ] **T-20 Signage plan** ← T-18
+- [x] **T-20 Signage plan** ← T-18
   Proposal algorithm (`technical-architecture.md` §5.4), numbering, merging, map markers, move, relabel, add and delete with persistence across recalculation.
   *REQ:* SIG-01, SIG-02, SIG-03.
 
-- [ ] **T-21 Workflow, emails, audit** ← T-14, T-19
+- [x] **T-21 Workflow, emails, audit** ← T-14, T-19
   Status machine, approval screen (`design.md` §5.4), approval and return emails, version snapshots, audit log, automatic `en_cours` and `termine` transitions, cancellation.
   *REQ:* WF-01 → WF-07. *Done:* end-to-end test of J1 and J2.
 
-- [ ] **T-22 Local corrections and data refresh** ← T-04, T-14
+- [x] **T-22 Local corrections and data refresh** ← T-04, T-14
   Corrections screen, correction applied in the network build and in the browser immediately, re-attach algorithm, monthly cron, change report, stale-data banner, admin "run now" action.
   *REQ:* COR-01 → COR-05, NET-05 → NET-08.
 

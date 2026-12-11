@@ -15,7 +15,9 @@ import {
   redoEditor,
   removeClosure,
   searchCommuneStreets,
+  toClosureInputs,
   undoEditor,
+  updateClosureDetails,
 } from "./state.js";
 
 const FIXTURES_DIR = path.resolve(
@@ -120,5 +122,20 @@ describe("apps/web/src/lib/editor/state", () => {
     expect(demoClosures.length).toBeGreaterThanOrEqual(2);
     expect(demoClosures.some((c) => c.label === "Place du Marché")).toBe(true);
     expect(demoClosures.some((c) => c.label === "Rue Charles de Gaulle")).toBe(true);
+
+    // T-16: updateClosureDetails supports partial offsets, one-direction & exceptions with undo
+    const base = createEditorState(demoClosures);
+    const updated = updateClosureDetails(base, demoClosures[0]!.id, {
+      direction: "forward",
+      startOffset: 0.2,
+      endOffset: 0.8,
+      exceptions: { bus: true, livraisons: true },
+    });
+    const inputs = toClosureInputs(updated.closures);
+    expect(inputs[0]?.direction).toBe("forward");
+    expect(inputs[0]?.startOffset).toBeCloseTo(0.2, 5);
+    expect(inputs[0]?.endOffset).toBeCloseTo(0.8, 5);
+    expect(inputs[0]?.exceptions?.bus).toBe(true);
+    expect(canUndo(updated)).toBe(true);
   });
 });
