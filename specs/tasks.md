@@ -104,7 +104,7 @@ Dependencies are shown as `← T-xx`.
   Print route, PDF A4 and A3 with Playwright, greyscale-safe print style, PNG, GeoJSON, signs PDF and CSV, version and date stamps, caching per version.
   *REQ:* EXP-01 → EXP-04, SIG-04. *Done:* a greyscale snapshot test passes; the mairie prints one on its own printer.
 
-- [ ] **T-24 Overlapping events warning** *(should)* ← T-21
+- [x] **T-24 Overlapping events warning** *(should)* ← T-21
   *REQ:* EVT-11.
 
 ## M3 — Public pages

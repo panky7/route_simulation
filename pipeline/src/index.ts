@@ -8,4 +8,7 @@ export * from "./snap-addresses.js";
 export * from "./places.js";
 export * from "./gateways.js";
 export * from "./workshop-report.js";
+export * from "./reattach.js";
+export * from "./diff.js";
+export * from "./refresh.js";
 export * from "./cli.js";
