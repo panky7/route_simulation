@@ -14,6 +14,9 @@ data/
 
 # Test & coverage
 coverage/
+test-results/
+playwright-report/
+pipeline/debug.log
 
 # Environment & OS files
 .env

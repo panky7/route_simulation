@@ -34,7 +34,7 @@ Dependencies are shown as `← T-xx`.
   Graph construction from `network.json`, A* with turn penalty, car profile, closures as blocked edges (both directions, one direction).
   *REQ:* DEV-02 (car), EVT-06. *Done:* property test "no path uses a blocked edge or goes against a one-way street" (fast-check, 10,000 runs); golden test on the real network.
 
-- [ ] **T-07 Basemap and map style** ← T-02
+- [x] **T-07 Basemap and map style** ← T-02
   Protomaps PMTiles extract, self-hosted; MapLibre style per `design.md` §4 (stone basemap, Archivo condensed labels); stripe and chevron line patterns as SDF images.
   *REQ:* PUB-06 (no third parties), NFR-06. *Done:* the map loads with no external requests (checked in the Playwright network log).
 
