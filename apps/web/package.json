@@ -11,12 +11,31 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@deviation/engine": "workspace:*"
+    "@deviation/engine": "workspace:*",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "better-sqlite3": "^13.2.0",
+    "comlink": "^4.4.2",
+    "drizzle-orm": "^0.45.4",
+    "flatbush": "^4.4.0",
+    "lucide-svelte": "^1.0.1",
+    "maplibre-gl": "^6.22.0",
+    "nodemailer": "^10.6.6",
+    "pmtiles": "^4.5.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@sveltejs/adapter-node": "^5.2.12",
     "@sveltejs/kit": "^2.20.4",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@testing-library/svelte": "^5.4.2",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
+    "drizzle-kit": "^0.31.11",
+    "jsdom": "^31.2.0",
     "svelte": "^5.25.8",
     "svelte-check": "^4.1.6",
     "typescript": "^5.8.3",

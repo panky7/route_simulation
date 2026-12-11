@@ -16,14 +16,20 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
-    "spec:trace": "tsx scripts/spec-trace.ts"
+    "test:e2e": "playwright test",
+    "spec:trace": "tsx scripts/spec-trace.ts",
+    "i18n:generate": "tsx scripts/generate-fr-json.ts",
+    "check:contrast": "tsx scripts/check-contrast.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.25.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.15.0",
     "eslint": "^9.25.0",
     "eslint-config-prettier": "^10.1.2",
     "eslint-plugin-svelte": "^3.5.1",
+    "fast-check": "^4.11.0",
     "globals": "^16.0.0",
     "prettier": "^3.5.3",
     "prettier-plugin-svelte": "^3.4.0",
