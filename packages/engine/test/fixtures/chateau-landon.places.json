@@ -1,0 +1,380 @@
+[
+  {
+    "id": "osm:n5881251480",
+    "kind": "arret_bus",
+    "name": "Abbaye",
+    "lon": 2.70981,
+    "lat": 48.150148,
+    "sectionId": 277,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252530",
+    "kind": "arret_bus",
+    "name": "Abbaye",
+    "lon": 2.708501,
+    "lat": 48.150149,
+    "sectionId": 277,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n6423218155",
+    "kind": "arret_bus",
+    "name": "Arrêt de bus",
+    "lon": 2.752304,
+    "lat": 48.145471,
+    "sectionId": 231,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881237244",
+    "kind": "arret_bus",
+    "name": "Bruzelles",
+    "lon": 2.695226,
+    "lat": 48.155871,
+    "sectionId": 2528,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252653",
+    "kind": "arret_bus",
+    "name": "Bruzelles",
+    "lon": 2.694894,
+    "lat": 48.155654,
+    "sectionId": 1621,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n13645252773",
+    "kind": "arret_bus",
+    "name": "Chancepoix",
+    "lon": 2.702998,
+    "lat": 48.1747,
+    "sectionId": 2032,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n6423088178",
+    "kind": "arret_bus",
+    "name": "Chancepoix",
+    "lon": 2.70308,
+    "lat": 48.17467,
+    "sectionId": 2032,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n10604503866",
+    "kind": "arret_bus",
+    "name": "Charles de Gaulle",
+    "lon": 2.698454,
+    "lat": 48.143293,
+    "sectionId": 290,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n10604503867",
+    "kind": "arret_bus",
+    "name": "Charles de Gaulle",
+    "lon": 2.698336,
+    "lat": 48.143322,
+    "sectionId": 290,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252526",
+    "kind": "arret_bus",
+    "name": "Foyer Rural",
+    "lon": 2.696702,
+    "lat": 48.148493,
+    "sectionId": 2597,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252534",
+    "kind": "arret_bus",
+    "name": "Foyer Rural",
+    "lon": 2.696706,
+    "lat": 48.148784,
+    "sectionId": 2597,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n10604503869",
+    "kind": "arret_bus",
+    "name": "Heurtebise",
+    "lon": 2.729608,
+    "lat": 48.149742,
+    "sectionId": 1679,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n10604503870",
+    "kind": "arret_bus",
+    "name": "Heurtebise",
+    "lon": 2.729804,
+    "lat": 48.149653,
+    "sectionId": 1679,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252649",
+    "kind": "arret_bus",
+    "name": "La Mie Voie",
+    "lon": 2.716456,
+    "lat": 48.16917,
+    "sectionId": 1496,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881253098",
+    "kind": "arret_bus",
+    "name": "La Mie Voie",
+    "lon": 2.71665,
+    "lat": 48.169079,
+    "sectionId": 1496,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n10604503858",
+    "kind": "arret_bus",
+    "name": "Les Gauthiers",
+    "lon": 2.70937,
+    "lat": 48.146386,
+    "sectionId": 196,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n10604503859",
+    "kind": "arret_bus",
+    "name": "Les Gauthiers",
+    "lon": 2.70927,
+    "lat": 48.146383,
+    "sectionId": 196,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881237236",
+    "kind": "arret_bus",
+    "name": "Mocpoix",
+    "lon": 2.728155,
+    "lat": 48.159012,
+    "sectionId": 2571,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881237240",
+    "kind": "arret_bus",
+    "name": "Mocpoix",
+    "lon": 2.728031,
+    "lat": 48.15907,
+    "sectionId": 2571,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881237196",
+    "kind": "arret_bus",
+    "name": "Montfort",
+    "lon": 2.695188,
+    "lat": 48.143106,
+    "sectionId": 1517,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252985",
+    "kind": "arret_bus",
+    "name": "Montfort",
+    "lon": 2.695293,
+    "lat": 48.143281,
+    "sectionId": 1517,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n6421992385",
+    "kind": "arret_bus",
+    "name": "Néronville Centre",
+    "lon": 2.739532,
+    "lat": 48.147914,
+    "sectionId": 204,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n6421992386",
+    "kind": "arret_bus",
+    "name": "Néronville Centre",
+    "lon": 2.739541,
+    "lat": 48.148012,
+    "sectionId": 2808,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881237213",
+    "kind": "arret_bus",
+    "name": "Place du Marché",
+    "lon": 2.703369,
+    "lat": 48.149844,
+    "sectionId": 1540,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252494",
+    "kind": "arret_bus",
+    "name": "Place du Marché",
+    "lon": 2.703427,
+    "lat": 48.149951,
+    "sectionId": 1540,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881237218",
+    "kind": "arret_bus",
+    "name": "Place Verdun",
+    "lon": 2.696089,
+    "lat": 48.14837,
+    "sectionId": 2142,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n13645162975",
+    "kind": "arret_bus",
+    "name": "Plantagenet",
+    "lon": 2.696636,
+    "lat": 48.145813,
+    "sectionId": 2634,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881237247",
+    "kind": "arret_bus",
+    "name": "Plantagenet",
+    "lon": 2.696463,
+    "lat": 48.145645,
+    "sectionId": 2635,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n13645162907",
+    "kind": "arret_bus",
+    "name": "Pont de Dordives",
+    "lon": 2.751838,
+    "lat": 48.146533,
+    "sectionId": 3210,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n13645162910",
+    "kind": "arret_bus",
+    "name": "Pont de Dordives",
+    "lon": 2.751604,
+    "lat": 48.147434,
+    "sectionId": 2817,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881251438",
+    "kind": "arret_bus",
+    "name": "République",
+    "lon": 2.700955,
+    "lat": 48.148042,
+    "sectionId": 2814,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n5881252488",
+    "kind": "arret_bus",
+    "name": "République",
+    "lon": 2.701223,
+    "lat": 48.14825,
+    "sectionId": 1962,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n10604503864",
+    "kind": "arret_bus",
+    "name": "Rue des Ecoles",
+    "lon": 2.746318,
+    "lat": 48.149957,
+    "sectionId": 201,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n13645162912",
+    "kind": "arret_bus",
+    "name": "Rue des Ecoles",
+    "lon": 2.746618,
+    "lat": 48.149993,
+    "sectionId": 201,
+    "source": "osm"
+  },
+  {
+    "id": "osm:w115202872",
+    "kind": "ecole",
+    "name": "Collège Pierre Roux",
+    "lon": 2.69395,
+    "lat": 48.148597,
+    "sectionId": 721,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n12571513180",
+    "kind": "ecole",
+    "name": "École élémentaire",
+    "lon": 2.694986,
+    "lat": 48.14699,
+    "sectionId": 2565,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n12571513179",
+    "kind": "ecole",
+    "name": "École maternelle André Robin",
+    "lon": 2.694488,
+    "lat": 48.147829,
+    "sectionId": 2570,
+    "source": "osm"
+  },
+  {
+    "id": "osm:w911514924",
+    "kind": "ehpad",
+    "name": "Domaine de Jallemain",
+    "lon": 2.682368,
+    "lat": 48.130741,
+    "sectionId": 626,
+    "source": "osm"
+  },
+  {
+    "id": "osm:w115195269",
+    "kind": "ehpad",
+    "name": "EHPAD Saint-Séverin",
+    "lon": 2.707957,
+    "lat": 48.150797,
+    "sectionId": 324,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n423989967",
+    "kind": "mairie",
+    "name": "Mairie de Château-Landon",
+    "lon": 2.704466,
+    "lat": 48.150117,
+    "sectionId": 510,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n387809447",
+    "kind": "pharmacie",
+    "name": "Pharmacie Centrale",
+    "lon": 2.702766,
+    "lat": 48.149465,
+    "sectionId": 2040,
+    "source": "osm"
+  },
+  {
+    "id": "osm:n387809233",
+    "kind": "pharmacie",
+    "name": "Pharmacie Rossignol",
+    "lon": 2.702339,
+    "lat": 48.149064,
+    "sectionId": 1970,
+    "source": "osm"
+  }
+]

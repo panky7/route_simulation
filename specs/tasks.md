@@ -20,7 +20,7 @@ Dependencies are shown as `← T-xx`.
   `pipeline/fetch-osm.ts` (Overpass, with a Geofabrik fallback) and `pipeline/fetch-ban.ts`.
   *REQ:* NET-01, NET-09. *Done:* raw files for Château-Landon plus a 3 km buffer are downloaded reproducibly.
 
-- [ ] **T-04 Build the network** ← T-03
+- [x] **T-04 Build the network** ← T-03
   Tag parsing per `data-model.md` §3 (direction, access, limits, speed), sections, edges, turn restrictions, stable `SectionRef`s, gateways, address snapping, places.
   *REQ:* NET-02, NET-03, NET-04, NET-09, NET-10, NET-11. *Done:* unit tests for every row of the tag tables in `data-model.md` §3; `network.json` < 400 KB brotli.
 
