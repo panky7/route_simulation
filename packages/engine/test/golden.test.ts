@@ -272,7 +272,7 @@ describe("Château-Landon golden scenarios and performance benchmark", () => {
     if (impact.status === "closed") {
       expect(impact.riverainsAllowed).toBe(true);
     }
-  });
+  }, 20_000);
 
   it("REQ-DEV-06 computes full 3-profile analyzeEvent for 20 closures on Château-Landon in under 1500 ms", () => {
     const candidateSections = network.sections

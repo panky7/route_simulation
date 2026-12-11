@@ -553,11 +553,11 @@
     calcError = null;
 
     try {
-      const inputs = toClosureInputs(editorState.closures);
+      const inputs = toClosureInputs($state.snapshot(editorState.closures));
       const { analysis: nextAnalysis } = await engineClient.analyzeFullEvent({
         closures: inputs,
-        forcedVias,
-        signEdits,
+        forcedVias: $state.snapshot(forcedVias),
+        signEdits: $state.snapshot(signEdits),
       });
 
       analysis = nextAnalysis;

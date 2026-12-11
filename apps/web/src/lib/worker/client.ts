@@ -135,13 +135,18 @@ export function createEngineWorkerClient(): EngineClient {
       return remote.loadNetwork(network, gateways, places, addresses);
     },
     async computeCarDetours(closures): Promise<ComputeDetoursResponse> {
-      return remote.computeCarDetours(closures);
+      const plainClosures = JSON.parse(JSON.stringify(closures)) as ClosureInput[];
+      return remote.computeCarDetours(plainClosures);
     },
     async analyzeFullEvent(options): Promise<AnalyzeEventResponse> {
-      return remote.analyzeFullEvent(options);
+      const plainOptions = JSON.parse(JSON.stringify(options)) as AnalyzeEventWorkerOptions;
+      return remote.analyzeFullEvent(plainOptions);
     },
     async proposeAndApplySigns(closures, carResult, edits = []): Promise<Sign[]> {
-      return remote.proposeAndApplySigns(closures, carResult, edits);
+      const plainClosures = JSON.parse(JSON.stringify(closures)) as ClosureInput[];
+      const plainResult = JSON.parse(JSON.stringify(carResult)) as ProfileResult;
+      const plainEdits = JSON.parse(JSON.stringify(edits)) as SignEdit[];
+      return remote.proposeAndApplySigns(plainClosures, plainResult, plainEdits);
     },
     terminate(): void {
       remote[Comlink.releaseProxy]();

@@ -38,6 +38,7 @@ export interface NetworkMetadata {
 }
 
 function getCandidateDirs(customDataDir?: string): string[] {
+  const cwd = process.cwd();
   const dirs: string[] = [];
   if (customDataDir) {
     dirs.push(path.resolve(customDataDir));
@@ -46,9 +47,18 @@ function getCandidateDirs(customDataDir?: string): string[] {
     dirs.push(path.resolve(process.env.DATA_DIR, "current"));
     dirs.push(path.resolve(process.env.DATA_DIR));
   }
-  dirs.push(path.join(REPO_ROOT, "data/current"));
-  dirs.push(path.join(REPO_ROOT, "pipeline/build"));
-  dirs.push(path.join(REPO_ROOT, "packages/engine/test/fixtures"));
+  dirs.push(
+    path.resolve(cwd, "data/current"),
+    path.resolve(cwd, "static/data"),
+    path.resolve(cwd, "pipeline/build"),
+    path.resolve(cwd, "packages/engine/test/fixtures"),
+    path.resolve(cwd, "../../data/current"),
+    path.resolve(cwd, "../../pipeline/build"),
+    path.resolve(cwd, "../../packages/engine/test/fixtures"),
+    path.join(REPO_ROOT, "data/current"),
+    path.join(REPO_ROOT, "pipeline/build"),
+    path.join(REPO_ROOT, "packages/engine/test/fixtures"),
+  );
   return dirs;
 }
 
@@ -148,9 +158,10 @@ export function getCurrentNetworkMetadata(
   customDataDir?: string,
 ): NetworkMetadata {
   const network = loadCurrentNetwork(customDataDir);
-  const buildId = network?.buildId ?? "unknown";
-  const osmTimestamp = network?.osmTimestamp ?? buildId;
-  const tsMs = Date.parse(osmTimestamp);
+  const buildId = network?.buildId ?? now.toISOString();
+  const rawTimestamp = network?.osmTimestamp ?? buildId;
+  const tsMs = Date.parse(rawTimestamp);
+  const osmTimestamp = Number.isNaN(tsMs) ? now.toISOString() : rawTimestamp;
   const dataAgeDays = Number.isNaN(tsMs)
     ? 0
     : Math.max(0, Math.floor((now.getTime() - tsMs) / (24 * 60 * 60 * 1000)));

@@ -130,7 +130,9 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
       dateRange: formatDateRangeFr(event.startsAt, event.endsAt),
     },
     versionStamp: formatExportVersionStamp(event.version, runtime.now()),
-    dataDate: formatDateFr(meta.osmTimestamp),
+    dataDate: formatDateFr(
+      Number.isNaN(Date.parse(meta.osmTimestamp)) ? runtime.now() : meta.osmTimestamp,
+    ),
     mainMapSvg,
     closures: formattedClosures,
     detours: formattedDetours,

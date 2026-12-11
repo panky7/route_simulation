@@ -290,7 +290,7 @@ export function getPublicEventBySlug(
     pdfUrl: `/evenements/${row.slug}/plan.pdf`,
     icsUrl: `/evenements/${row.slug}/agenda.ics`,
     mapImageUrl: `/evenements/${row.slug}/carte.png`,
-    dataDate: formatDateFr(meta.osmTimestamp),
+    dataDate: formatDateFr(Number.isNaN(Date.parse(meta.osmTimestamp)) ? now : meta.osmTimestamp),
   };
 
   return {

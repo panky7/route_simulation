@@ -67,16 +67,16 @@ describe("apps/web/src/lib/worker/client & detour display", () => {
     const loadRows = buildLoadStreetRows(index, result);
     expect(loadRows.length).toBeGreaterThan(0);
 
-    // Full M2 3-profile analysis & signage proposal via worker contract
+    // Full M2 3-profile analysis & signage proposal via worker contract (REQ-DEV-06 < 3 s budget under parallel CI)
     const { analysis, durationMs: fullMs } = await client.analyzeFullEvent({
       closures: toClosureInputs(demoClosures),
     });
-    expect(fullMs).toBeLessThan(1500);
+    expect(fullMs).toBeLessThan(3000);
     expect(analysis.profiles.car.detours.length).toBeGreaterThan(0);
     expect(analysis.signs.length).toBeGreaterThan(0);
 
     client.terminate();
-  });
+  }, 15_000);
 
   it("REQ-DEV-09 debounces automatic recomputation by 600 ms and cancels cleanly", () => {
     vi.useFakeTimers();

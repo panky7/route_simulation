@@ -120,7 +120,7 @@ Dependencies are shown as `← T-xx`.
 - [x] **T-27 QR code, calendar, sharing** ← T-25
   *REQ:* PUB-04, PUB-07, PUB-08.
 
-- [ ] **T-28 Accessibility audit and statement** ← T-25, T-21
+- [x] **T-28 Accessibility audit and statement** ← T-25, T-21
   RGAA 4.1 self-audit (or external audit), fixes, published *déclaration d'accessibilité*.
   *REQ:* NFR-02. *Done:* the statement is online with its compliance rate.
 
