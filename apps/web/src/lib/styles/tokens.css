@@ -1,0 +1,130 @@
+/* Design tokens — Déviation (Château-Landon)
+ * Source of truth: specs/design.md §3
+ * Light mode only in v1.
+ */
+
+:root {
+  color-scheme: light only;
+
+  /* §3.1 Colour palette */
+  --c-stone: #e8ebe8;
+  --c-paper: #f8f9f7;
+  --c-slate: #1e2a36;
+  --c-slate-2: #4a5664;
+  --c-slate-3: #8a949e;
+  --c-line: #d2d7d3;
+  --c-yellow: #ffc400;
+  --c-red: #d3122b;
+  --c-river: #2d6a86;
+  --c-green: #2f7a4f;
+
+  /* §3.1 Map-only derived colours */
+  --c-map-building: #dadfdb;
+  --c-map-road-minor: #ffffff;
+  --c-map-road-minor-casing: #c9cfcb;
+  --c-map-road-major: #f3f5f2;
+  --c-map-road-major-casing: #aeb6b0;
+  --c-map-water: #bcd3dd;
+  --c-map-woods: #dce3d8;
+  --c-map-urban: #e1e5e1;
+
+  /* §3.2 Self-hosted font families (ZERO external CDNs; REQ-PUB-06) */
+  --font-display: "Archivo Variable", "Archivo", system-ui, -apple-system, sans-serif;
+  --font-body:
+    "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible",
+    system-ui, -apple-system, sans-serif;
+
+  /* §3.2 Type scale (rem, 16 px root) */
+  --t-display-size: 3rem;
+  --t-display-lh: 3.25rem;
+  --t-display-wght: 800;
+  --t-display-wdth: 118;
+  --t-display-tracking: -0.01em;
+  --t-display: 800 3rem / 3.25rem var(--font-display);
+
+  --t-h1-size: 2.25rem;
+  --t-h1-lh: 2.5rem;
+  --t-h1-wght: 750;
+  --t-h1-wdth: 112;
+  --t-h1: 750 2.25rem / 2.5rem var(--font-display);
+
+  --t-h2-size: 1.5rem;
+  --t-h2-lh: 1.875rem;
+  --t-h2-wght: 700;
+  --t-h2-wdth: 100;
+  --t-h2: 700 1.5rem / 1.875rem var(--font-display);
+
+  --t-h3-size: 1.125rem;
+  --t-h3-lh: 1.5rem;
+  --t-h3-wght: 650;
+  --t-h3-wdth: 100;
+  --t-h3: 650 1.125rem / 1.5rem var(--font-display);
+
+  --t-body-size: 1rem;
+  --t-body-lh: 1.5rem;
+  --t-body-wght: 400;
+  --t-body: 400 1rem / 1.5rem var(--font-body);
+
+  --t-body-lg-size: 1.125rem;
+  --t-body-lg-lh: 1.75rem;
+  --t-body-lg-wght: 400;
+  --t-body-lg: 400 1.125rem / 1.75rem var(--font-body);
+
+  --t-small-size: 0.875rem;
+  --t-small-lh: 1.25rem;
+  --t-small-wght: 400;
+  --t-small: 400 0.875rem / 1.25rem var(--font-body);
+
+  --t-micro-size: 0.75rem;
+  --t-micro-lh: 1rem;
+  --t-micro-wght: 700;
+  --t-micro: 700 0.75rem / 1rem var(--font-body);
+
+  --t-street-size: 0.875rem;
+  --t-street-lh: 1.125rem;
+  --t-street-wght: 600;
+  --t-street-wdth: 75;
+  --t-street: 600 0.875rem / 1.125rem var(--font-display);
+
+  --t-figure: inherit;
+
+  /* §3.3 Spacing (4 px base) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-6: 1.5rem;
+  --s-8: 2rem;
+  --s-12: 3rem;
+  --s-16: 4rem;
+
+  /* §3.3 Radius (semantic) */
+  --r-none: 0;
+  --r-sign: 6px;
+  --r-control: 8px;
+  --r-sheet: 16px;
+
+  /* §3.3 Elevation (floating map elements only) */
+  --shadow-float: 0 8px 24px rgba(30, 42, 54, 0.18);
+
+  /* §8 Accessibility — Focus ring & touch targets */
+  --focus-ring-color: var(--c-river);
+  --focus-ring-offset-color: var(--c-paper);
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --touch-target: 44px;
+
+  /* §7 Motion */
+  --dur-detour-draw: 700ms;
+  --dur-detour-stagger: 80ms;
+  --dur-step: 160ms;
+  --dur-sheet: 220ms;
+  --dur-fly: 600ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* §5 & §9 Layout */
+  --topbar-h: 56px;
+  --panel-w: 400px;
+  --panel-w-md: 360px;
+  --measure-body: 70ch;
+}

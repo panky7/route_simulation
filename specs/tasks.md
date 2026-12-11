@@ -38,7 +38,7 @@ Dependencies are shown as `← T-xx`.
   Protomaps PMTiles extract, self-hosted; MapLibre style per `design.md` §4 (stone basemap, Archivo condensed labels); stripe and chevron line patterns as SDF images.
   *REQ:* PUB-06 (no third parties), NFR-06. *Done:* the map loads with no external requests (checked in the Playwright network log).
 
-- [ ] **T-08 Design tokens, fonts, base components** ← T-01
+- [x] **T-08 Design tokens, fonts, base components** ← T-01
   CSS custom properties for `design.md` §3, self-hosted Archivo (variable) and Atkinson Hyperlegible Next, buttons, segmented control, status, street row, warning row, sign panel, toast, `fr.json` loader and formatters (dates "7 h 30", distances "1,4 km").
   *REQ:* NFR-01, NFR-08. *Done:* a component page in dev shows every component and state.
 

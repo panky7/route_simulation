@@ -1,0 +1,161 @@
+/* Global base styles — Déviation (Château-Landon)
+ * Source of truth: specs/design.md §3, §7, §8
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+  background-color: var(--c-stone);
+  color: var(--c-slate);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font: var(--t-body);
+  background-color: var(--c-stone);
+  color: var(--c-slate);
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+/* Headings: sentence case, plain statements, no single-word highlights */
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+p {
+  max-width: var(--measure-body);
+}
+
+a {
+  color: var(--c-river);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1.5px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* §8 Accessibility: 3 px river-blue focus ring with 2 px paper offset, never removed */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-offset-color);
+}
+
+/* §3.2 Typography utility classes */
+.t-display {
+  font: var(--t-display);
+  font-stretch: 118%;
+  font-variation-settings:
+    "wght" var(--t-display-wght),
+    "wdth" var(--t-display-wdth);
+  letter-spacing: var(--t-display-tracking);
+}
+
+.t-h1 {
+  font: var(--t-h1);
+  font-stretch: 112%;
+  font-variation-settings:
+    "wght" var(--t-h1-wght),
+    "wdth" var(--t-h1-wdth);
+}
+
+.t-h2 {
+  font: var(--t-h2);
+  font-stretch: 100%;
+  font-variation-settings:
+    "wght" var(--t-h2-wght),
+    "wdth" var(--t-h2-wdth);
+}
+
+.t-h3 {
+  font: var(--t-h3);
+  font-stretch: 100%;
+  font-variation-settings:
+    "wght" var(--t-h3-wght),
+    "wdth" var(--t-h3-wdth);
+}
+
+.t-body {
+  font: var(--t-body);
+}
+
+.t-body-lg {
+  font: var(--t-body-lg);
+}
+
+.t-small {
+  font: var(--t-small);
+}
+
+.t-micro {
+  font: var(--t-micro);
+}
+
+.t-street {
+  font: var(--t-street);
+  font-stretch: 75%;
+  font-variation-settings:
+    "wght" var(--t-street-wght),
+    "wdth" var(--t-street-wdth);
+}
+
+.t-figure {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Screen-reader only helper (RGAA 4.1) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* §7 Motion: reduced motion makes all transitions and animations instant */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-detour-draw: 0ms;
+    --dur-detour-stagger: 0ms;
+    --dur-step: 0ms;
+    --dur-sheet: 0ms;
+    --dur-fly: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
