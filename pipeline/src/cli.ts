@@ -29,6 +29,7 @@ import type {
   PipelineReport,
   Place,
 } from "./types.js";
+import { writeWorkshopPack } from "./workshop-report.js";
 
 export const NETWORK_BROTLI_BUDGET_BYTES = 400 * 1024;
 
@@ -239,6 +240,42 @@ async function main(): Promise<void> {
     console.log(
       `[build] network.json: ${(s.networkJsonBytes / 1024).toFixed(1)} KB raw, ${(s.networkBrotliBytes / 1024).toFixed(1)} KB brotli (budget < 400 KB)`,
     );
+
+    if (command === "all") {
+      const ws = await writeWorkshopPack(
+        {
+          config,
+          network: res.network,
+          report: res.report,
+          places: res.places,
+          gateways: res.gateways,
+          communeBoundary: res.communeBoundary,
+        },
+        paths.reportsDir,
+      );
+      console.log(`[workshop] Generated ${ws.htmlPath}, ${ws.mdPath}, ${ws.geojsonPath}`);
+    }
+  } else if (command === "workshop") {
+    const [networkText, reportText, placesText, gatewaysText, boundaryText] = await Promise.all([
+      readFile(resolve(paths.buildDir, "network.json"), "utf8"),
+      readFile(resolve(paths.buildDir, "report.json"), "utf8"),
+      readFile(resolve(paths.buildDir, "places.json"), "utf8"),
+      readFile(resolve(paths.buildDir, "gateways.json"), "utf8"),
+      readFile(paths.rawBoundaryPath, "utf8"),
+    ]);
+
+    const ws = await writeWorkshopPack(
+      {
+        config,
+        network: JSON.parse(networkText) as NetworkBuild,
+        report: JSON.parse(reportText) as PipelineReport,
+        places: JSON.parse(placesText) as Place[],
+        gateways: JSON.parse(gatewaysText) as Gateway[],
+        communeBoundary: JSON.parse(boundaryText) as CommuneBoundaryGeoJson,
+      },
+      paths.reportsDir,
+    );
+    console.log(`[workshop] Generated ${ws.htmlPath}, ${ws.mdPath}, ${ws.geojsonPath}`);
   }
 }
 

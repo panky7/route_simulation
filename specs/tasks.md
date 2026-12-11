@@ -24,7 +24,7 @@ Dependencies are shown as `← T-xx`.
   Tag parsing per `data-model.md` §3 (direction, access, limits, speed), sections, edges, turn restrictions, stable `SectionRef`s, gateways, address snapping, places.
   *REQ:* NET-02, NET-03, NET-04, NET-09, NET-10, NET-11. *Done:* unit tests for every row of the tag tables in `data-model.md` §3; `network.json` < 400 KB brotli.
 
-- [ ] **T-05 Data check workshop** ← T-04
+- [x] **T-05 Data check workshop** ← T-04
   Generate a printable list and map of all one-way streets, streets with limits, `oneway=reversible`, `*:conditional` tags and unsnapped addresses. Review it with a staff member who knows the streets (about 2 hours). Fix OSM; record anything else as future local corrections.
   *Done:* the mairie's list of one-way streets matches the network; the differences that remain are documented.
 
