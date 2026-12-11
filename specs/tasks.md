@@ -42,11 +42,11 @@ Dependencies are shown as `← T-xx`.
   CSS custom properties for `design.md` §3, self-hosted Archivo (variable) and Atkinson Hyperlegible Next, buttons, segmented control, status, street row, warning row, sign panel, toast, `fr.json` loader and formatters (dates "7 h 30", distances "1,4 km").
   *REQ:* NFR-01, NFR-08. *Done:* a component page in dev shows every component and state.
 
-- [ ] **T-09 Editor shell with closures** ← T-07, T-08
+- [x] **T-09 Editor shell with closures** ← T-07, T-08
   Layout per `design.md` §5.1. Click selects a section (hover state), Shift-click extends, the closure list in the panel, street search, remove, and undo/redo (in-memory state for now).
   *REQ:* EVT-02, EVT-03, EVT-07. *Done:* closures can be made with the mouse or the keyboard (search).
 
-- [ ] **T-10 Calculate car detours in a worker** ← T-06, T-09
+- [x] **T-10 Calculate car detours in a worker** ← T-06, T-09
   Comlink worker, "Calculer les déviations", detours list (`design.md` §5.2), map layers, the detour draw-in animation (`design.md` §7) with reduced-motion support, live region announcement.
   *REQ:* DEV-01 (car), DEV-03, DEV-05, DEV-06, DEV-09. *Done:* < 3 s for 20 closures on the reference laptop; CI benchmark < 1.5 s.
 

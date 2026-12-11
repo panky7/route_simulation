@@ -10,7 +10,7 @@ build/
 # Pipeline raw & generated build data (fixtures are committed under packages/engine/test/fixtures)
 pipeline/raw/
 pipeline/build/
-data/
+/data/
 
 # Test & coverage
 coverage/

@@ -1,0 +1,1256 @@
+[
+  {
+    "id": "gw:9f8bfb92529a",
+    "name": "A 77 vers le nord-est",
+    "nodeId": 888,
+    "sectionRef": {
+      "a": [
+        2.76989,
+        48.19808
+      ],
+      "b": [
+        2.76587,
+        48.2238
+      ],
+      "name": "Autoroute de l'Arbre",
+      "osmWayIds": [
+        147019571
+      ]
+    },
+    "roadClass": "motorway",
+    "weight": 3,
+    "enabled": true
+  },
+  {
+    "id": "gw:025755b5f15c",
+    "name": "A 77 vers le sud",
+    "nodeId": 1010,
+    "sectionRef": {
+      "a": [
+        2.67647,
+        48.0711
+      ],
+      "b": [
+        2.70779,
+        48.11669
+      ],
+      "name": "L'Autoroute de l'Arbre",
+      "osmWayIds": [
+        173335657
+      ]
+    },
+    "roadClass": "motorway",
+    "weight": 3,
+    "enabled": true
+  },
+  {
+    "id": "gw:d0fb87deb141",
+    "name": "A 77 vers le sud",
+    "nodeId": 1117,
+    "sectionRef": {
+      "a": [
+        2.70759,
+        48.11723
+      ],
+      "b": [
+        2.67627,
+        48.07112
+      ],
+      "name": "L'Autoroute de l'Arbre",
+      "osmWayIds": [
+        200401697
+      ]
+    },
+    "roadClass": "motorway",
+    "weight": 3,
+    "enabled": true
+  },
+  {
+    "id": "gw:4c9e73036191",
+    "name": "A 77 vers Nevers",
+    "nodeId": 1099,
+    "sectionRef": {
+      "a": [
+        2.76869,
+        48.22059
+      ],
+      "b": [
+        2.76966,
+        48.19795
+      ],
+      "name": "Autoroute de l'Arbre",
+      "osmWayIds": [
+        177972100
+      ]
+    },
+    "roadClass": "motorway",
+    "weight": 3,
+    "enabled": true
+  },
+  {
+    "id": "gw:1b741e1fe643",
+    "name": "D 2007 vers le sud-est",
+    "nodeId": 2244,
+    "sectionRef": {
+      "a": [
+        2.77316,
+        48.09511
+      ],
+      "b": [
+        2.77206,
+        48.08953
+      ],
+      "name": "Route Nationale 7",
+      "osmWayIds": [
+        601367442
+      ]
+    },
+    "roadClass": "primary",
+    "weight": 3,
+    "enabled": true
+  },
+  {
+    "id": "gw:59d517b8313d",
+    "name": "D 2007 vers le sud-est",
+    "nodeId": 2242,
+    "sectionRef": {
+      "a": [
+        2.77213,
+        48.08931
+      ],
+      "b": [
+        2.77306,
+        48.09377
+      ],
+      "name": "Route Nationale 7",
+      "osmWayIds": [
+        601367439
+      ]
+    },
+    "roadClass": "primary",
+    "weight": 3,
+    "enabled": true
+  },
+  {
+    "id": "gw:7e5f46b5d708",
+    "name": "D 607 vers le nord",
+    "nodeId": 2152,
+    "sectionRef": {
+      "a": [
+        2.7193,
+        48.20628
+      ],
+      "b": [
+        2.72017,
+        48.20299
+      ],
+      "name": "Route de Glandelles",
+      "osmWayIds": [
+        478141516
+      ]
+    },
+    "roadClass": "primary",
+    "weight": 3,
+    "enabled": true
+  },
+  {
+    "id": "gw:29796a4761b2",
+    "name": "D 118 vers le nord",
+    "nodeId": 2012,
+    "sectionRef": {
+      "a": [
+        2.66235,
+        48.20702
+      ],
+      "b": [
+        2.66024,
+        48.20124
+      ],
+      "name": null,
+      "osmWayIds": [
+        396754839
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:164adc8c2ae4",
+    "name": "D 141 vers le sud-ouest",
+    "nodeId": 212,
+    "sectionRef": {
+      "a": [
+        2.60022,
+        48.10631
+      ],
+      "b": [
+        2.59639,
+        48.10521
+      ],
+      "name": "Route de Château-Landon",
+      "osmWayIds": [
+        26650665
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:9e870fc7487c",
+    "name": "D 31 vers le sud-ouest",
+    "nodeId": 1967,
+    "sectionRef": {
+      "a": [
+        2.5987,
+        48.10078
+      ],
+      "b": [
+        2.5996,
+        48.10086
+      ],
+      "name": "Route de Préfontaines",
+      "osmWayIds": [
+        1515393980
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:086e9d0274b1",
+    "name": "D 32 vers le sud-est",
+    "nodeId": 563,
+    "sectionRef": {
+      "a": [
+        2.77381,
+        48.09483
+      ],
+      "b": [
+        2.77666,
+        48.09309
+      ],
+      "name": "Rue Jean Moulin",
+      "osmWayIds": [
+        40555018
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:a3d071ecbd9e",
+    "name": "D 40 vers le nord",
+    "nodeId": 2615,
+    "sectionRef": {
+      "a": [
+        2.70346,
+        48.2078
+      ],
+      "b": [
+        2.70374,
+        48.2045
+      ],
+      "name": null,
+      "osmWayIds": [
+        1571129984
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:c7a9ea774378",
+    "name": "D 40 vers le sud",
+    "nodeId": 1864,
+    "sectionRef": {
+      "a": [
+        2.69174,
+        48.10215
+      ],
+      "b": [
+        2.69424,
+        48.09315
+      ],
+      "name": null,
+      "osmWayIds": [
+        319088202
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:53393c7b55d6",
+    "name": "D 62 vers l'est",
+    "nodeId": 1093,
+    "sectionRef": {
+      "a": [
+        2.79562,
+        48.15047
+      ],
+      "b": [
+        2.80114,
+        48.14961
+      ],
+      "name": "Route de Bransles",
+      "osmWayIds": [
+        176713057
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:5b086bcdcefe",
+    "name": "D 7 vers le nord-ouest",
+    "nodeId": 62,
+    "sectionRef": {
+      "a": [
+        2.557,
+        48.19636
+      ],
+      "b": [
+        2.62023,
+        48.17673
+      ],
+      "name": null,
+      "osmWayIds": [
+        23261475
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:14b45160127f",
+    "name": "D 96 vers le sud-est",
+    "nodeId": 1765,
+    "sectionRef": {
+      "a": [
+        2.79684,
+        48.10576
+      ],
+      "b": [
+        2.7963,
+        48.10528
+      ],
+      "name": "Route de Bransles",
+      "osmWayIds": [
+        304631254
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:65d62366c717",
+    "name": "D 96 vers le sud-est",
+    "nodeId": 1013,
+    "sectionRef": {
+      "a": [
+        2.79049,
+        48.0934
+      ],
+      "b": [
+        2.79062,
+        48.09096
+      ],
+      "name": "Rue des Fossés",
+      "osmWayIds": [
+        176408506
+      ]
+    },
+    "roadClass": "secondary",
+    "weight": 2,
+    "enabled": true
+  },
+  {
+    "id": "gw:de4eede3aaf0",
+    "name": "C 5 vers l'est",
+    "nodeId": 1042,
+    "sectionRef": {
+      "a": [
+        2.79375,
+        48.12825
+      ],
+      "b": [
+        2.79653,
+        48.12724
+      ],
+      "name": null,
+      "osmWayIds": [
+        304627500
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:d907c06345e0",
+    "name": "D 120 vers le nord-est",
+    "nodeId": 1349,
+    "sectionRef": {
+      "a": [
+        2.80784,
+        48.19646
+      ],
+      "b": [
+        2.79307,
+        48.19447
+      ],
+      "name": null,
+      "osmWayIds": [
+        211984196
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:7db0ff72bef4",
+    "name": "D 136 vers le nord-est",
+    "nodeId": 1871,
+    "sectionRef": {
+      "a": [
+        2.77967,
+        48.20409
+      ],
+      "b": [
+        2.78149,
+        48.20563
+      ],
+      "name": "Rue du Paradis",
+      "osmWayIds": [
+        319143224
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:686972e9672a",
+    "name": "D 30 vers le nord-est",
+    "nodeId": 1868,
+    "sectionRef": {
+      "a": [
+        2.79728,
+        48.17975
+      ],
+      "b": [
+        2.77615,
+        48.17962
+      ],
+      "name": null,
+      "osmWayIds": [
+        319143204
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:44e5723a7902",
+    "name": "D 38 vers le sud",
+    "nodeId": 560,
+    "sectionRef": {
+      "a": [
+        2.67598,
+        48.08973
+      ],
+      "b": [
+        2.68141,
+        48.09479
+      ],
+      "name": null,
+      "osmWayIds": [
+        38613237
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:97661f31ee28",
+    "name": "D 43 vers l'ouest",
+    "nodeId": 1928,
+    "sectionRef": {
+      "a": [
+        2.59958,
+        48.14272
+      ],
+      "b": [
+        2.5706,
+        48.14091
+      ],
+      "name": null,
+      "osmWayIds": [
+        349227777
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:edf91f9e11d4",
+    "name": "D 52 vers le nord-ouest",
+    "nodeId": 2016,
+    "sectionRef": {
+      "a": [
+        2.61382,
+        48.2137
+      ],
+      "b": [
+        2.65562,
+        48.19729
+      ],
+      "name": null,
+      "osmWayIds": [
+        396754841
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:287ceb29e111",
+    "name": "D 841 vers le sud-ouest",
+    "nodeId": 999,
+    "sectionRef": {
+      "a": [
+        2.61131,
+        48.08342
+      ],
+      "b": [
+        2.59949,
+        48.09963
+      ],
+      "name": null,
+      "osmWayIds": [
+        169662283
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:6ecb114b37bf",
+    "name": "Route de Girolles vers le sud",
+    "nodeId": 1836,
+    "sectionRef": {
+      "a": [
+        2.73408,
+        48.08268
+      ],
+      "b": [
+        2.73325,
+        48.09396
+      ],
+      "name": "Route de Girolles",
+      "osmWayIds": [
+        318707894
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:ec6e51580dcd",
+    "name": "Route de Montabon vers le sud-est",
+    "nodeId": 1791,
+    "sectionRef": {
+      "a": [
+        2.74828,
+        48.07825
+      ],
+      "b": [
+        2.75402,
+        48.09361
+      ],
+      "name": "Route de Montabon",
+      "osmWayIds": [
+        304662563
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:0da13e95b415",
+    "name": "Route vers le nord",
+    "nodeId": 2021,
+    "sectionRef": {
+      "a": [
+        2.67312,
+        48.20493
+      ],
+      "b": [
+        2.68175,
+        48.20634
+      ],
+      "name": null,
+      "osmWayIds": [
+        396755975
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:0e4916643a80",
+    "name": "Route vers le nord",
+    "nodeId": 761,
+    "sectionRef": {
+      "a": [
+        2.69512,
+        48.20611
+      ],
+      "b": [
+        2.70317,
+        48.20416
+      ],
+      "name": null,
+      "osmWayIds": [
+        122166912
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:0fae11cead5d",
+    "name": "Rue de Glandelles vers le nord",
+    "nodeId": 976,
+    "sectionRef": {
+      "a": [
+        2.72337,
+        48.20932
+      ],
+      "b": [
+        2.73897,
+        48.20224
+      ],
+      "name": "Rue de Glandelles",
+      "osmWayIds": [
+        168175049
+      ]
+    },
+    "roadClass": "tertiary",
+    "weight": 1.5,
+    "enabled": true
+  },
+  {
+    "id": "gw:7b830ddf5a23",
+    "name": "C 22 vers le sud-est",
+    "nodeId": 1189,
+    "sectionRef": {
+      "a": [
+        2.76679,
+        48.081
+      ],
+      "b": [
+        2.77444,
+        48.10348
+      ],
+      "name": "Rue des Courtils",
+      "osmWayIds": [
+        203398419
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:94fee19b70f1",
+    "name": "C 6 vers l'ouest",
+    "nodeId": 285,
+    "sectionRef": {
+      "a": [
+        2.59412,
+        48.145
+      ],
+      "b": [
+        2.59946,
+        48.14306
+      ],
+      "name": null,
+      "osmWayIds": [
+        27149576
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:64e4696af19d",
+    "name": "C 8 vers le sud-est",
+    "nodeId": 1049,
+    "sectionRef": {
+      "a": [
+        2.79603,
+        48.10897
+      ],
+      "b": [
+        2.80316,
+        48.10946
+      ],
+      "name": "Rue du Puits de Belle Fille",
+      "osmWayIds": [
+        176638135
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:3a2574be4ef8",
+    "name": "Place Saint-Fiacre vers le sud-est",
+    "nodeId": 652,
+    "sectionRef": {
+      "a": [
+        2.78866,
+        48.09288
+      ],
+      "b": [
+        2.78863,
+        48.09329
+      ],
+      "name": "Place Saint-Fiacre",
+      "osmWayIds": [
+        114220800
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:52a2ef51e9a1",
+    "name": "Place Saint-Fiacre vers le sud-est",
+    "nodeId": 651,
+    "sectionRef": {
+      "a": [
+        2.78831,
+        48.09287
+      ],
+      "b": [
+        2.78863,
+        48.09329
+      ],
+      "name": "Place Saint-Fiacre",
+      "osmWayIds": [
+        114220644
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:f53f1df28f02",
+    "name": "Route de Longdeau vers le sud-ouest",
+    "nodeId": 668,
+    "sectionRef": {
+      "a": [
+        2.61277,
+        48.08246
+      ],
+      "b": [
+        2.61698,
+        48.09515
+      ],
+      "name": "Route de Longdeau",
+      "osmWayIds": [
+        118848852
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:923783006104",
+    "name": "route de Verdeau vers l'est",
+    "nodeId": 2048,
+    "sectionRef": {
+      "a": [
+        2.79942,
+        48.1462
+      ],
+      "b": [
+        2.78885,
+        48.1489
+      ],
+      "name": "route de Verdeau",
+      "osmWayIds": [
+        460194174
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:4dee3365afa6",
+    "name": "Route des Gourdets vers le sud-est",
+    "nodeId": 1258,
+    "sectionRef": {
+      "a": [
+        2.75402,
+        48.09361
+      ],
+      "b": [
+        2.74972,
+        48.09263
+      ],
+      "name": "Route des Gourdets",
+      "osmWayIds": [
+        281210919
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:12cb47047c35",
+    "name": "Route vers l'ouest",
+    "nodeId": 747,
+    "sectionRef": {
+      "a": [
+        2.61556,
+        48.16806
+      ],
+      "b": [
+        2.59735,
+        48.17088
+      ],
+      "name": null,
+      "osmWayIds": [
+        121997478
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:86309d4857fe",
+    "name": "Route vers le nord",
+    "nodeId": 1344,
+    "sectionRef": {
+      "a": [
+        2.71381,
+        48.20097
+      ],
+      "b": [
+        2.7118,
+        48.20915
+      ],
+      "name": null,
+      "osmWayIds": [
+        210713663
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:147174456e9c",
+    "name": "Route vers le nord-est",
+    "nodeId": 1356,
+    "sectionRef": {
+      "a": [
+        2.79542,
+        48.18236
+      ],
+      "b": [
+        2.79733,
+        48.17986
+      ],
+      "name": null,
+      "osmWayIds": [
+        211984222
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:1be37f2ff95c",
+    "name": "Route vers le nord-est",
+    "nodeId": 1680,
+    "sectionRef": {
+      "a": [
+        2.74851,
+        48.20526
+      ],
+      "b": [
+        2.74658,
+        48.20351
+      ],
+      "name": null,
+      "osmWayIds": [
+        287678754
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:1c268a1f172a",
+    "name": "Route vers le nord-est",
+    "nodeId": 2421,
+    "sectionRef": {
+      "a": [
+        2.79542,
+        48.18236
+      ],
+      "b": [
+        2.79682,
+        48.18191
+      ],
+      "name": null,
+      "osmWayIds": [
+        1059337937
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:4da29a406fd9",
+    "name": "Route vers le sud-ouest",
+    "nodeId": 1664,
+    "sectionRef": {
+      "a": [
+        2.65305,
+        48.07994
+      ],
+      "b": [
+        2.61698,
+        48.09515
+      ],
+      "name": null,
+      "osmWayIds": [
+        285223517
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:e8a28a1045d4",
+    "name": "Route vers le sud-ouest",
+    "nodeId": 680,
+    "sectionRef": {
+      "a": [
+        2.59844,
+        48.1064
+      ],
+      "b": [
+        2.60022,
+        48.10631
+      ],
+      "name": null,
+      "osmWayIds": [
+        119378150
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:7967a2d3a14d",
+    "name": "Rue de Courtempierre vers le sud",
+    "nodeId": 708,
+    "sectionRef": {
+      "a": [
+        2.66225,
+        48.09369
+      ],
+      "b": [
+        2.66238,
+        48.08951
+      ],
+      "name": "Rue de Courtempierre",
+      "osmWayIds": [
+        119870947
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:f2f0a9cac049",
+    "name": "Rue de la Chaîne vers le sud-est",
+    "nodeId": 850,
+    "sectionRef": {
+      "a": [
+        2.78192,
+        48.09376
+      ],
+      "b": [
+        2.78347,
+        48.08983
+      ],
+      "name": "Rue de la Chaîne",
+      "osmWayIds": [
+        134766265
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:2918c6d71cef",
+    "name": "Rue de la Croix Blanche vers le nord-est",
+    "nodeId": 1374,
+    "sectionRef": {
+      "a": [
+        2.78163,
+        48.20575
+      ],
+      "b": [
+        2.78388,
+        48.20466
+      ],
+      "name": "Rue de la Croix Blanche",
+      "osmWayIds": [
+        212438263
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:732f7ac45d6d",
+    "name": "Rue des Ardouses vers l'est",
+    "nodeId": 1782,
+    "sectionRef": {
+      "a": [
+        2.80249,
+        48.15718
+      ],
+      "b": [
+        2.79288,
+        48.15234
+      ],
+      "name": "Rue des Ardouses",
+      "osmWayIds": [
+        304646019
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:257d92b5b9f9",
+    "name": "Rue des Chèvres vers le sud-est",
+    "nodeId": 643,
+    "sectionRef": {
+      "a": [
+        2.79161,
+        48.09343
+      ],
+      "b": [
+        2.79182,
+        48.09265
+      ],
+      "name": "Rue des Chèvres",
+      "osmWayIds": [
+        114220152
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:4d61218c92b2",
+    "name": "Rue des Gillets vers le sud-est",
+    "nodeId": 1173,
+    "sectionRef": {
+      "a": [
+        2.77112,
+        48.0879
+      ],
+      "b": [
+        2.77316,
+        48.09511
+      ],
+      "name": "Rue des Gillets",
+      "osmWayIds": [
+        203398408
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:e2ce774c480a",
+    "name": "Rue des Roches vers le sud-est",
+    "nodeId": 1014,
+    "sectionRef": {
+      "a": [
+        2.80187,
+        48.09247
+      ],
+      "b": [
+        2.79415,
+        48.09331
+      ],
+      "name": "Rue des Roches",
+      "osmWayIds": [
+        176408507
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:7d09c25cc622",
+    "name": "Rue des Roses vers le nord",
+    "nodeId": 2020,
+    "sectionRef": {
+      "a": [
+        2.66857,
+        48.20461
+      ],
+      "b": [
+        2.66803,
+        48.2058
+      ],
+      "name": "Rue des Roses",
+      "osmWayIds": [
+        396754846
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:1242821cfde1",
+    "name": "Rue du Maréchal Leclerc vers le sud-est",
+    "nodeId": 451,
+    "sectionRef": {
+      "a": [
+        2.77863,
+        48.09287
+      ],
+      "b": [
+        2.77749,
+        48.09396
+      ],
+      "name": "Rue du Maréchal Leclerc",
+      "osmWayIds": [
+        29465795
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:e461a6b5c24d",
+    "name": "Rue du Petit Crachis vers le sud-est",
+    "nodeId": 2489,
+    "sectionRef": {
+      "a": [
+        2.79596,
+        48.09648
+      ],
+      "b": [
+        2.79878,
+        48.09647
+      ],
+      "name": "Rue du Petit Crachis",
+      "osmWayIds": [
+        1212816825
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:0a82431117fa",
+    "name": "Rue du Printemps vers le nord",
+    "nodeId": 2159,
+    "sectionRef": {
+      "a": [
+        2.68637,
+        48.20476
+      ],
+      "b": [
+        2.68656,
+        48.20557
+      ],
+      "name": "Rue du Printemps",
+      "osmWayIds": [
+        486940928
+      ]
+    },
+    "roadClass": "unclassified",
+    "weight": 1,
+    "enabled": true
+  },
+  {
+    "id": "gw:f4c56aec60f3",
+    "name": "Rue Fonteine Bourgoin vers le sud-est",
+    "nodeId": 647,
+    "sectionRef": {
+      "a": [
+        2.78998,
+        48.09339
+      ],
+      "b": [
+        2.78965,
+        48.09157
+      ],
+      "name": "Rue Fonteine Bourgoin",
+      "osmWayIds": [
+        114220399
+      ]
+    },
+    "roadClass": "residential",
+    "weight": 1,
+    "enabled": true
+  }
+]

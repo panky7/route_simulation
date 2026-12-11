@@ -6,4 +6,5 @@ export { default as SignPanel, type SignPanelVariant } from "./SignPanel.svelte"
 export { default as StatusBadge } from "./StatusBadge.svelte";
 export { default as StreetRow } from "./StreetRow.svelte";
 export { default as Toast } from "./Toast.svelte";
+export { default as TopBar, type StaffNavKey } from "./TopBar.svelte";
 export { default as WarningRow, type WarningSeverity } from "./WarningRow.svelte";
