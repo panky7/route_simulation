@@ -20,13 +20,21 @@
     </SignPanel>
 
     <nav class="home__links" aria-label={t("events.title")}>
+      <a class="home__row" href={resolve("/(public)/evenements")}>
+        <span class="t-h3">{t("pub.index.title")}</span>
+        <span class="t-small home__meta">{t("pub.org")}</span>
+      </a>
       <a class="home__row" href={resolve("/(staff)/app/evenements/[id]", { id: "demo" })}>
         <span class="t-h3">Brocante de printemps</span>
         <span class="t-small home__meta">{t("nav.events")}</span>
       </a>
-      <a class="home__row" href={resolve("/dev/components")}>
-        <span class="t-h3">{t("step.signs")}</span>
-        <span class="t-small home__meta">{t("export.legend")}</span>
+      <a class="home__row" href={resolve("/(staff)/app/evenements")}>
+        <span class="t-h3">{t("events.title")}</span>
+        <span class="t-small home__meta">{t("app.commune")}</span>
+      </a>
+      <a class="home__row" href={resolve("/(staff)/connexion")}>
+        <span class="t-h3">{t("auth.title")}</span>
+        <span class="t-small home__meta">{t("nav.account")}</span>
       </a>
     </nav>
 

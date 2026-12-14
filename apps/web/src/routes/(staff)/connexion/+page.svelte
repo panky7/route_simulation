@@ -6,6 +6,7 @@
   let email = $state("");
   let submitting = $state(false);
   let sentMessage = $state<string | null>(null);
+  let previewLoginUrl = $state<string | null>(null);
   let errorMessage = $state<string | null>(null);
 
   const expiredFromQuery = $derived(page.url.searchParams.get("error") === "expired");
@@ -18,6 +19,7 @@
     submitting = true;
     errorMessage = null;
     sentMessage = null;
+    previewLoginUrl = null;
 
     try {
       const response = await fetch("/api/auth/request-link", {
@@ -30,10 +32,12 @@
         ok?: boolean;
         code?: string;
         message?: string;
+        previewLoginUrl?: string;
       };
 
       if (response.ok && payload.ok) {
         sentMessage = payload.message ?? t("auth.sent", { email: email.trim() });
+        previewLoginUrl = payload.previewLoginUrl ?? null;
       } else if (response.status === 429 || payload.code === "RATE_LIMITED") {
         errorMessage = t("auth.ratelimit");
       } else if (response.status === 404 || payload.code === "UNKNOWN_EMAIL") {
@@ -65,6 +69,12 @@
     {#if sentMessage}
       <div class="auth-notice auth-notice--ok" role="status" aria-live="polite">
         <p class="t-body">{sentMessage}</p>
+        {#if previewLoginUrl}
+          <p class="t-small auth-preview-link">
+            <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+            <a href={previewLoginUrl} rel="external">{t("auth.title")} →</a>
+          </p>
+        {/if}
       </div>
     {/if}
 
@@ -141,6 +151,15 @@
   .auth-notice--ok {
     border-left-color: var(--c-green);
     color: var(--c-slate);
+  }
+
+  .auth-preview-link {
+    margin-top: var(--s-2);
+  }
+
+  .auth-preview-link a {
+    color: var(--c-river);
+    font-weight: 600;
   }
 
   .auth-notice--error {

@@ -45,7 +45,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
       );
     }
 
-    const baseUrl = (runtime.baseUrl || url.origin).replace(/\/+$/, "");
+    const baseUrl = (process.env.APP_BASE_URL || url.origin).replace(/\/+$/, "");
     const loginUrl = `${baseUrl}/api/auth/verify?token=${encodeURIComponent(result.token)}`;
     await runtime.mailer.send(
       buildMagicLinkEmail({
@@ -55,10 +55,12 @@ export const POST: RequestHandler = async ({ request, url }) => {
       }),
     );
 
+    const hasRealSmtp = Boolean(process.env.SMTP_HOST);
     return json({
       ok: true,
       message: t("auth.sent", { email: result.user.email }),
       expiresAt: result.expiresAt,
+      ...(hasRealSmtp ? {} : { previewLoginUrl: loginUrl }),
     });
   } catch (err) {
     return errorResponse(err);

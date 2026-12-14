@@ -3,7 +3,9 @@
 </script>
 
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import { t } from "$lib/i18n/index.js";
 
   interface Props {
@@ -12,13 +14,57 @@
     class?: string;
   }
 
-  const { activeNav = "events", userName = "Agnès", class: className = "" }: Props = $props();
+  interface PageUser {
+    name?: string;
+    email?: string;
+    role?: string;
+  }
+
+  const { activeNav = "events", userName, class: className = "" }: Props = $props();
+
+  let menuOpen = $state(false);
+  let signingOut = $state(false);
+
+  const pageData = $derived(
+    (page.data ?? {}) as { user?: PageUser | null; csrfToken?: string | null },
+  );
+  const currentUser = $derived(pageData.user ?? null);
+  const displayName = $derived(currentUser?.name ?? userName ?? null);
 
   const homeUrl = resolve("/");
   const eventsUrl = resolve("/(staff)/app/evenements");
   const correctionsUrl = resolve("/(staff)/app/corrections");
   const settingsUrl = resolve("/(staff)/app/reglages");
+  const loginUrl = resolve("/(staff)/connexion");
+
+  function toggleMenu(): void {
+    menuOpen = !menuOpen;
+  }
+
+  function handleKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape" && menuOpen) {
+      menuOpen = false;
+    }
+  }
+
+  async function handleSignOut(): Promise<void> {
+    if (signingOut) return;
+    signingOut = true;
+    try {
+      const headers: Record<string, string> = {};
+      if (pageData.csrfToken) {
+        headers["x-csrf-token"] = pageData.csrfToken;
+      }
+      await fetch("/api/auth/logout", { method: "POST", headers });
+    } finally {
+      menuOpen = false;
+      signingOut = false;
+      await goto(loginUrl, { invalidateAll: true });
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <header class="topbar {className}">
   <div class="topbar__left">
@@ -53,7 +99,50 @@
   </nav>
 
   <div class="topbar__user">
-    <span class="t-small topbar__username">{userName}</span>
+    {#if displayName}
+      <div class="topbar__menu-wrap">
+        <button
+          type="button"
+          class="topbar__user-btn t-small"
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          onclick={toggleMenu}
+        >
+          <span>{displayName}</span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        {#if menuOpen}
+          <div class="topbar__menu" role="menu">
+            {#if currentUser?.email}
+              <p class="topbar__menu-meta t-small">{currentUser.email}</p>
+            {/if}
+            <a
+              class="topbar__menu-item t-small"
+              role="menuitem"
+              href={loginUrl}
+              onclick={() => {
+                menuOpen = false;
+              }}
+            >
+              {t("auth.title")}
+            </a>
+            {#if currentUser}
+              <button
+                type="button"
+                class="topbar__menu-item topbar__menu-item--button t-small"
+                role="menuitem"
+                disabled={signingOut}
+                onclick={handleSignOut}
+              >
+                {t("nav.signout")}
+              </button>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    {:else}
+      <a class="topbar__link" href={loginUrl}>{t("auth.title")}</a>
+    {/if}
   </div>
 </header>
 
@@ -129,8 +218,68 @@
     align-items: center;
   }
 
-  .topbar__username {
+  .topbar__menu-wrap {
+    position: relative;
+  }
+
+  .topbar__user-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    min-height: var(--touch-target);
+    padding: 0 var(--s-2);
+    background: transparent;
+    border: 0;
+    border-radius: var(--r-control);
     color: var(--c-slate);
     font-weight: 500;
+    cursor: pointer;
+  }
+
+  .topbar__user-btn:hover {
+    background-color: var(--c-stone);
+  }
+
+  .topbar__menu {
+    position: absolute;
+    top: calc(100% + var(--s-1));
+    right: 0;
+    min-width: 220px;
+    background-color: var(--c-paper);
+    border: 1px solid var(--c-line);
+    border-radius: var(--r-control);
+    box-shadow: var(--shadow-float);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar__menu-meta {
+    padding: var(--s-2) var(--s-3);
+    color: var(--c-slate-2);
+    border-bottom: 1px solid var(--c-line);
+    word-break: break-word;
+  }
+
+  .topbar__menu-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: var(--touch-target);
+    padding: var(--s-2) var(--s-3);
+    color: var(--c-slate);
+    text-decoration: none;
+    text-align: left;
+  }
+
+  .topbar__menu-item--button {
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--c-line);
+    cursor: pointer;
+  }
+
+  .topbar__menu-item:hover {
+    background-color: var(--c-stone);
   }
 </style>
