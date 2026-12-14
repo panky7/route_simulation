@@ -233,7 +233,7 @@ describe("Database schema, migrations, PRAGMAs and seed (T-13)", () => {
     const handle = createTestDatabase();
     try {
       const first = seedDatabase(handle.db);
-      expect(first.usersInserted).toBe(4);
+      expect(first.usersInserted).toBe(5);
       expect(first.eventsInserted).toBe(3);
       expect(first.closuresInserted).toBe(4);
       expect(first.settingsInserted).toBe(3);
@@ -245,11 +245,12 @@ describe("Database schema, migrations, PRAGMAs and seed (T-13)", () => {
       expect(second.settingsInserted).toBe(0);
 
       const allUsers = handle.db.select().from(users).all();
-      expect(allUsers).toHaveLength(4);
+      expect(allUsers).toHaveLength(5);
       expect(allUsers.map((u) => `${u.email}:${u.role}`).sort()).toEqual([
         "admin@chateau-landon.fr:admin",
         "agnes@chateau-landon.fr:editeur",
         "maire@chateau-landon.fr:valideur",
+        "pankaj.purple@gmail.com:admin",
         "technique@chateau-landon.fr:lecteur",
       ]);
 

@@ -21,6 +21,7 @@ export const SEED_USER_IDS = {
   valideur: "11111111-1111-4111-8111-111111111102",
   lecteur: "11111111-1111-4111-8111-111111111103",
   admin: "11111111-1111-4111-8111-111111111104",
+  ownerAdmin: "11111111-1111-4111-8111-111111111105",
 } as const;
 
 export const SEED_EVENT_IDS = {
@@ -68,6 +69,14 @@ export const DEMO_USERS: readonly NewUserRow[] = [
     id: SEED_USER_IDS.admin,
     email: "admin@chateau-landon.fr",
     name: "Claire Lefèvre",
+    role: "admin",
+    active: 1,
+    createdAt: DEFAULT_CREATED_AT,
+  },
+  {
+    id: SEED_USER_IDS.ownerAdmin,
+    email: "pankaj.purple@gmail.com",
+    name: "Pankaj",
     role: "admin",
     active: 1,
     createdAt: DEFAULT_CREATED_AT,
