@@ -44,7 +44,7 @@ export const DEMO_USERS: readonly NewUserRow[] = [
   {
     id: SEED_USER_IDS.editeur,
     email: "agnes@chateau-landon.fr",
-    name: "Agnès Moreau",
+    name: "Secrétariat de mairie",
     role: "editeur",
     active: 1,
     createdAt: DEFAULT_CREATED_AT,
@@ -52,7 +52,7 @@ export const DEMO_USERS: readonly NewUserRow[] = [
   {
     id: SEED_USER_IDS.valideur,
     email: "maire@chateau-landon.fr",
-    name: "Jean-Luc Vallet",
+    name: "Benjamin Itié (Maire)",
     role: "valideur",
     active: 1,
     createdAt: DEFAULT_CREATED_AT,
@@ -60,7 +60,7 @@ export const DEMO_USERS: readonly NewUserRow[] = [
   {
     id: SEED_USER_IDS.lecteur,
     email: "technique@chateau-landon.fr",
-    name: "Marc Delacroix",
+    name: "Services techniques",
     role: "lecteur",
     active: 1,
     createdAt: DEFAULT_CREATED_AT,
@@ -68,7 +68,7 @@ export const DEMO_USERS: readonly NewUserRow[] = [
   {
     id: SEED_USER_IDS.admin,
     email: "admin@chateau-landon.fr",
-    name: "Claire Lefèvre",
+    name: "Administration Mairie",
     role: "admin",
     active: 1,
     createdAt: DEFAULT_CREATED_AT,

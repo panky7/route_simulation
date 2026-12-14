@@ -982,7 +982,7 @@
 </svelte:head>
 
 <div class="editor-shell">
-  <TopBar activeNav="events" userName={data.user?.name ?? "Agnès"} />
+  <TopBar activeNav="events" userName={data.user?.name} />
 
   <div class="editor-workspace">
     <!-- Left docked 400 px panel (design.md §5.1) -->

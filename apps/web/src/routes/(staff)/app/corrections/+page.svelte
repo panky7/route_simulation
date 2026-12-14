@@ -121,7 +121,7 @@
             value: value.trim(),
             reason: reason.trim(),
             status: "active",
-            createdBy: data.user?.name ?? "Agnès",
+            createdBy: data.user?.name ?? t("pub.org"),
             createdAt: new Date().toISOString(),
           },
           ...items,
@@ -161,7 +161,7 @@
 </svelte:head>
 
 <div class="cor-page">
-  <TopBar activeNav="corrections" userName={data.user?.name ?? "Agnès"} />
+  <TopBar activeNav="corrections" userName={data.user?.name} />
 
   <main class="cor-main">
     <div class="cor-header">

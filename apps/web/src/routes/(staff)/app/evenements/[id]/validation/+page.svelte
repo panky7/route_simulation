@@ -128,7 +128,7 @@
       }
       status = "brouillon";
       showReturnBox = false;
-      toastMessage = t("wf.returned", { name: data.user?.name ?? "Agnès" });
+      toastMessage = t("wf.returned", { name: data.user?.name ?? t("pub.org") });
     } finally {
       submitting = false;
     }
@@ -144,7 +144,7 @@
 </svelte:head>
 
 <div class="val-page">
-  <TopBar activeNav="events" userName={data.user?.name ?? "Agnès"} />
+  <TopBar activeNav="events" userName={data.user?.name} />
 
   <main class="val-main">
     <a class="val-back t-small" href={resolve("/(staff)/app/evenements/[id]", { id: eventId })}>

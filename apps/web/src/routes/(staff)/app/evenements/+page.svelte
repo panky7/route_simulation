@@ -196,7 +196,7 @@
 </svelte:head>
 
 <div class="events-page">
-  <TopBar activeNav="events" userName={data.user?.name ?? "Agnès"} />
+  <TopBar activeNav="events" userName={data.user?.name} />
 
   <main class="events-main">
     <div class="events-header">

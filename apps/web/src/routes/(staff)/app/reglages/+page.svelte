@@ -117,7 +117,7 @@
 </svelte:head>
 
 <div class="set-page">
-  <TopBar activeNav="settings" userName={data.user?.name ?? "Agnès"} />
+  <TopBar activeNav="settings" userName={data.user?.name} />
 
   <main class="set-main">
     <h1 class="t-h1">{t("nav.settings")}</h1>

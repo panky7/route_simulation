@@ -106,10 +106,11 @@ describe("config/commune.json schema", () => {
     expect(typeof config.publicContact.phone).toBe("string");
     expect(config.publicContact.phone.length).toBeGreaterThan(0);
 
+    // Verified from service-public.gouv.fr (Mairie de Château-Landon)
+    expect(config.publicContact.phone).toBe("01 60 55 50 20");
     // Unconfirmed mairie fields must remain explicitly marked TO_CONFIRM / null
     expect(config.emergency.stationName).toBe("TO_CONFIRM");
     expect(config.emergency.stationLatLon).toEqual([0, 0]);
-    expect(config.publicContact.phone).toBe("TO_CONFIRM");
     expect(config.builtUpArea).toBeNull();
     expect(config.zone30Notes).toBe("TO_CONFIRM");
   });
