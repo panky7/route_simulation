@@ -53,9 +53,9 @@ describe("scripts/generate-fr-json", () => {
     expect(parsed["email.approval.body"]).toContain("{link}");
     expect(parsed["pub.disclaimer"]).toContain("arrêté municipal signé");
 
-    // Generated fr.json on disk must match deterministically
+    // Generated fr.json on disk must match deterministically (normalizing CRLF on Windows)
     expect(fs.existsSync(FR_JSON_PATH)).toBe(true);
-    const onDisk = fs.readFileSync(FR_JSON_PATH, "utf8");
+    const onDisk = fs.readFileSync(FR_JSON_PATH, "utf8").replace(/\r\n/g, "\n");
     expect(onDisk).toBe(serializeFrJson(parsed));
   });
 

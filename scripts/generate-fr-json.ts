@@ -162,7 +162,9 @@ export function generateFrJsonFile(
   const dict = parseContentFr(markdown);
   const serialized = serializeFrJson(dict);
 
-  const existing = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : null;
+  const existing = fs.existsSync(outputPath)
+    ? fs.readFileSync(outputPath, "utf8").replace(/\r\n/g, "\n")
+    : null;
   const changed = existing !== serialized;
 
   if (!options.check) {

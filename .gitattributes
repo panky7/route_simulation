@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.pmtiles binary
+*.pbf binary
+*.woff2 binary
+*.woff binary
+*.png binary
+*.pdf binary
+*.sqlite binary
+*.br binary
