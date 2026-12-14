@@ -28,6 +28,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@sveltejs/adapter-node": "^5.2.12",
+    "@sveltejs/adapter-vercel": "5.10.0",
     "@sveltejs/kit": "^2.20.4",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@testing-library/svelte": "^5.4.2",

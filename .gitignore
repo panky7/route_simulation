@@ -5,6 +5,7 @@ node_modules/
 dist/
 build/
 .svelte-kit/
+.vercel/
 *.tsbuildinfo
 
 # Pipeline raw & generated build data (fixtures are committed under packages/engine/test/fixtures)

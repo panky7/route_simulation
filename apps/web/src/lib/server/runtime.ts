@@ -38,13 +38,18 @@ let activeRuntime: ServerRuntime | null = null;
 function createDefaultRuntime(): ServerRuntime {
   const handle = getDatabase();
   const isProduction = process.env.NODE_ENV === "production";
-  if (!isProduction && process.env.AUTO_SEED !== "false") {
+  const shouldAutoSeed =
+    process.env.AUTO_SEED !== "false" &&
+    (!isProduction || process.env.VERCEL === "1" || process.env.AUTO_SEED === "true");
+  if (shouldAutoSeed) {
     const existingUser = handle.db.select({ id: users.id }).from(users).limit(1).get();
     if (!existingUser) {
       seedDatabase(handle.db);
     }
   }
-  const baseUrl = process.env.APP_BASE_URL ?? "http://localhost:5173";
+  const baseUrl =
+    process.env.APP_BASE_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:5173");
 
   return {
     db: handle.db,

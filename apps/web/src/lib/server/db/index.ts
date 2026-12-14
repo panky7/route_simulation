@@ -26,7 +26,8 @@ export interface OpenDatabaseOptions {
 }
 
 function resolveDbPath(explicitPath?: string): string {
-  const candidate = explicitPath ?? process.env.DATABASE_URL ?? "./data/deviation.db";
+  const defaultPath = process.env.VERCEL ? "/tmp/deviation.db" : "./data/deviation.db";
+  const candidate = explicitPath ?? process.env.DATABASE_URL ?? defaultPath;
   if (candidate === ":memory:") {
     return candidate;
   }
