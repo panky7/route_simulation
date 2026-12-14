@@ -1,32 +1,61 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
-  import { onMount } from "svelte";
-  import type { AnalysisResult } from "@deviation/engine";
   import { Button, StatusBadge, Toast, TopBar } from "$lib/components/index.js";
   import { formatAddedTimeFr, formatDateRangeFr, t, type EventStatus } from "$lib/i18n/index.js";
+
+  interface ValidationDetail {
+    id: string;
+    slug: string;
+    name: string;
+    startsAt: string;
+    endsAt: string;
+    status: EventStatus;
+    version: number;
+    authorName: string;
+    closedStreets: string[];
+    closuresCount: number;
+    detoursCount: number;
+    maxDeltaS: number;
+    blockingAlertsCount: number;
+    verifiedAlertsCount: number;
+    signsCount: number;
+    staticMapSvg: string;
+  }
 
   interface Props {
     data: {
       user: { id: string; name: string; email: string; role: string } | null;
       csrfToken: string | null;
+      canApprove: boolean;
+      detail: ValidationDetail | null;
     };
   }
 
   const { data }: Props = $props();
   const eventId = $derived(page.params.id ?? "demo");
 
-  let eventName = $state("Brocante de printemps");
-  let startsAt = $state("2027-06-12T04:00:00Z");
-  let endsAt = $state("2027-06-12T17:00:00Z");
+  const initial = $derived(data.detail);
   let status = $state<EventStatus>("a_valider");
   let version = $state(1);
-  let closuresCount = $state(2);
-  let detoursCount = $state(3);
-  let maxDeltaS = $state(180);
-  let blockingAlertsCount = $state(0);
-  let verifiedAlertsCount = $state(2);
-  let signsCount = $state(9);
+
+  $effect(() => {
+    status = initial?.status ?? "a_valider";
+    version = initial?.version ?? 1;
+  });
+
+  const eventName = $derived(initial?.name ?? "Brocante de printemps");
+  const startsAt = $derived(initial?.startsAt ?? "2027-06-12T04:00:00Z");
+  const endsAt = $derived(initial?.endsAt ?? "2027-06-12T17:00:00Z");
+  const authorName = $derived(initial?.authorName ?? "");
+  const closedStreets = $derived(initial?.closedStreets ?? []);
+  const closuresCount = $derived(initial?.closuresCount ?? 2);
+  const detoursCount = $derived(initial?.detoursCount ?? 3);
+  const maxDeltaS = $derived(initial?.maxDeltaS ?? 180);
+  const blockingAlertsCount = $derived(initial?.blockingAlertsCount ?? 0);
+  const verifiedAlertsCount = $derived(initial?.verifiedAlertsCount ?? 2);
+  const signsCount = $derived(initial?.signsCount ?? 9);
+  const staticMapSvg = $derived(initial?.staticMapSvg ?? null);
 
   let showReturnBox = $state(false);
   let returnComment = $state("");
@@ -42,44 +71,6 @@
     return headers;
   }
 
-  async function loadDetail(): Promise<void> {
-    if (eventId === "demo") return;
-    try {
-      const response = await fetch(`/api/events/${encodeURIComponent(eventId)}`);
-      if (!response.ok) return;
-      const payload = (await response.json()) as {
-        event: {
-          name: string;
-          startsAt: string;
-          endsAt: string;
-          status: EventStatus;
-          version: number;
-        };
-        closures: unknown[];
-        analysis: { result: string } | null;
-        alertAcks: unknown[];
-      };
-
-      eventName = payload.event.name;
-      startsAt = payload.event.startsAt;
-      endsAt = payload.event.endsAt;
-      status = payload.event.status;
-      version = payload.event.version;
-      closuresCount = payload.closures.length;
-      verifiedAlertsCount = payload.alertAcks.length;
-
-      if (payload.analysis) {
-        const parsed = JSON.parse(payload.analysis.result) as AnalysisResult;
-        detoursCount = parsed.profiles.car.detours.length;
-        maxDeltaS = parsed.profiles.car.detours.reduce((acc, d) => Math.max(acc, d.deltaS), 0);
-        blockingAlertsCount = parsed.alerts.filter((a) => a.severity === "bloquant").length;
-        signsCount = parsed.signs.length;
-      }
-    } catch {
-      // Keep default summary on offline fallback
-    }
-  }
-
   async function handleApprove(): Promise<void> {
     if (submitting) return;
     submitting = true;
@@ -92,12 +83,22 @@
           body: JSON.stringify({ to: "valide", expectedVersion: version }),
         });
         if (!response.ok) {
-          const err = (await response.json()) as { message?: string };
+          const err = (await response.json().catch(() => ({}))) as { message?: string };
           errorMessage = err.message ?? t("alert.cannotSend");
           return;
         }
+        const updated = (await response.json().catch(() => ({}))) as {
+          event?: { version: number; status: EventStatus };
+        };
+        if (updated.event) {
+          version = updated.event.version;
+          status = updated.event.status;
+        } else {
+          status = "valide";
+        }
+      } else {
+        status = "valide";
       }
-      status = "valide";
       toastMessage = t("wf.approved");
     } finally {
       submitting = false;
@@ -121,22 +122,28 @@
           }),
         });
         if (!response.ok) {
-          const err = (await response.json()) as { message?: string };
+          const err = (await response.json().catch(() => ({}))) as { message?: string };
           errorMessage = err.message ?? t("wf.return.label");
           return;
         }
+        const updated = (await response.json().catch(() => ({}))) as {
+          event?: { version: number; status: EventStatus };
+        };
+        if (updated.event) {
+          version = updated.event.version;
+          status = updated.event.status;
+        } else {
+          status = "brouillon";
+        }
+      } else {
+        status = "brouillon";
       }
-      status = "brouillon";
       showReturnBox = false;
-      toastMessage = t("wf.returned", { name: data.user?.name ?? t("pub.org") });
+      toastMessage = t("wf.returned", { name: authorName || t("pub.org") });
     } finally {
       submitting = false;
     }
   }
-
-  onMount(() => {
-    void loadDetail();
-  });
 </script>
 
 <svelte:head>
@@ -154,7 +161,9 @@
     <header class="val-header">
       <div>
         <h1 class="t-h1">{eventName}</h1>
-        <p class="t-body val-meta">{formatDateRangeFr(startsAt, endsAt)}</p>
+        <p class="t-body val-meta">
+          {formatDateRangeFr(startsAt, endsAt)}{#if authorName} · {authorName}{/if}
+        </p>
       </div>
       <StatusBadge {status} />
     </header>
@@ -165,17 +174,25 @@
 
     <div class="val-grid">
       <div class="val-map-preview" aria-label={t("export.legend")}>
-        <div class="val-map-frame">
-          <p class="t-small val-meta">{t("app.commune")}</p>
-          <p class="t-micro val-meta">{t("map.attribution")}</p>
-        </div>
+        {#if staticMapSvg}
+          <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+          <div class="val-map-svg">{@html staticMapSvg}</div>
+        {:else}
+          <div class="val-map-frame">
+            <p class="t-small val-meta">{t("app.commune")}</p>
+            <p class="t-micro val-meta">{t("map.attribution")}</p>
+          </div>
+        {/if}
       </div>
 
       <!-- Plain text summary list — NO stat tiles (design.md §5.4) -->
       <ul class="val-summary">
         <li class="val-summary__item">
           <span class="t-figure">{closuresCount}</span>
-          <span>{t("step.closures").toLocaleLowerCase("fr-FR")}</span>
+          <span>
+            {t("step.closures").toLocaleLowerCase("fr-FR")}{#if closedStreets.length > 0}
+              — {closedStreets.join(", ")}{/if}
+          </span>
         </li>
         <li class="val-summary__item">
           <span class="t-figure">{detoursCount}</span>
@@ -201,23 +218,35 @@
       </ul>
     </div>
 
-    <div class="val-actions">
-      <Button
-        variant="primary"
-        disabled={submitting || blockingAlertsCount > 0}
-        onclick={() => void handleApprove()}
-      >
-        {t("wf.approve")}
-      </Button>
-      <Button
-        variant="secondary"
-        onclick={() => {
-          showReturnBox = !showReturnBox;
-        }}
-      >
-        {t("wf.return")}
-      </Button>
-    </div>
+    {#if status === "a_valider" && data.canApprove}
+      <div class="val-actions">
+        <Button
+          variant="primary"
+          disabled={submitting || blockingAlertsCount > 0}
+          onclick={() => void handleApprove()}
+        >
+          {t("wf.approve")}
+        </Button>
+        <Button
+          variant="secondary"
+          onclick={() => {
+            showReturnBox = !showReturnBox;
+          }}
+        >
+          {t("wf.return")}
+        </Button>
+      </div>
+    {:else if status === "a_valider" && !data.canApprove}
+      <p class="t-small val-meta">
+        {t("status.a_valider")} — {t("wf.sent")}
+      </p>
+    {:else if status === "valide"}
+      <div class="val-actions">
+        <a class="val-back t-body" href={resolve("/(staff)/app/evenements/[id]", { id: eventId })}>
+          {t("wf.approved")} — {t("wf.publish")} →
+        </a>
+      </div>
+    {/if}
 
     {#if showReturnBox}
       <form class="val-return-form" onsubmit={handleReturn}>
@@ -309,6 +338,13 @@
     .val-grid {
       grid-template-columns: 1fr;
     }
+  }
+
+  .val-map-svg :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--c-line);
   }
 
   .val-map-frame {

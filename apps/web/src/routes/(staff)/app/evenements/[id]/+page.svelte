@@ -109,6 +109,7 @@
   const isDemo = $derived(eventId === "demo");
 
   let eventTitle = $state("Brocante de printemps");
+  let eventSlug = $state("");
   let eventStart = $state(DEFAULT_START);
   let eventEnd = $state(DEFAULT_END);
   let eventStatus = $state<EventStatus>("brouillon");
@@ -663,18 +664,30 @@
       return;
     }
     if (!isDemo && data.user) {
+      autoSave.cancel();
+      await persistEventDraft();
       const response = await fetch(`/api/events/${encodeURIComponent(eventId)}/transition`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({ to: target, expectedVersion: eventVersion }),
       });
       if (!response.ok) {
-        const err = (await response.json()) as { message?: string };
+        const err = (await response.json().catch(() => ({}))) as { message?: string };
         showToast(err.message ?? t("alert.cannotSend"));
         return;
       }
+      const updated = (await response.json().catch(() => ({}))) as {
+        event?: { version: number; status: EventStatus };
+      };
+      if (updated.event) {
+        eventVersion = updated.event.version;
+        eventStatus = updated.event.status;
+      } else {
+        eventStatus = target;
+      }
+    } else {
+      eventStatus = target;
     }
-    eventStatus = target;
     showPublishConfirm = false;
     if (target === "a_valider") showToast(t("wf.sent"));
     else if (target === "publie") showToast(t("wf.published"));
@@ -926,6 +939,7 @@
             if (evRes.ok && !destroyed) {
               const detail = (await evRes.json()) as {
                 event: {
+                  slug: string;
                   name: string;
                   startsAt: string;
                   endsAt: string;
@@ -933,8 +947,30 @@
                   version: number;
                   notes: string | null;
                 };
+                closures?: Array<{
+                  id: string;
+                  sectionRefs: string;
+                  startOffset: number;
+                  endOffset: number;
+                  direction: "both" | "forward" | "backward";
+                  startsAt: string | null;
+                  endsAt: string | null;
+                  excRiverains: number;
+                  excSecours: number;
+                  excBus: number;
+                  excLivraisons: number;
+                  label: string;
+                }>;
+                analysis?: { result: string } | null;
+                alertAcks?: Array<{ alertKey: string; comment: string | null }>;
+                signEdits?: Array<{
+                  signKey: string;
+                  action: "move" | "relabel" | "delete" | "add";
+                  payload: string;
+                }>;
                 overlaps?: OverlapItem[];
               };
+              eventSlug = detail.event.slug;
               eventTitle = detail.event.name;
               eventStart = detail.event.startsAt;
               eventEnd = detail.event.endsAt;
@@ -942,6 +978,97 @@
               eventVersion = detail.event.version;
               eventNotes = detail.event.notes ?? "";
               overlaps = detail.overlaps ?? [];
+
+              if (Array.isArray(detail.closures) && detail.closures.length > 0) {
+                const tol = 2e-5;
+                const hydrated: EditorClosure[] = [];
+                for (const row of detail.closures) {
+                  let refs: Array<{ a: [number, number]; b: [number, number] }> = [];
+                  try {
+                    refs = JSON.parse(row.sectionRefs) as Array<{
+                      a: [number, number];
+                      b: [number, number];
+                    }>;
+                  } catch {
+                    refs = [];
+                  }
+                  const sectionIds: number[] = [];
+                  for (const ref of refs) {
+                    const matched = netData.sections.find((sec) => {
+                      const fwd =
+                        Math.abs(ref.a[0] - sec.ref.a[0]) <= tol &&
+                        Math.abs(ref.a[1] - sec.ref.a[1]) <= tol &&
+                        Math.abs(ref.b[0] - sec.ref.b[0]) <= tol &&
+                        Math.abs(ref.b[1] - sec.ref.b[1]) <= tol;
+                      const rev =
+                        Math.abs(ref.a[0] - sec.ref.b[0]) <= tol &&
+                        Math.abs(ref.a[1] - sec.ref.b[1]) <= tol &&
+                        Math.abs(ref.b[0] - sec.ref.a[0]) <= tol &&
+                        Math.abs(ref.b[1] - sec.ref.a[1]) <= tol;
+                      return fwd || rev;
+                    });
+                    if (matched && !sectionIds.includes(matched.id)) {
+                      sectionIds.push(matched.id);
+                    }
+                  }
+                  if (sectionIds.length > 0) {
+                    const isDepartmentalRoad = sectionIds.some((sid) => {
+                      const refRoute = netData.sections.find((s) => s.id === sid)?.ref_route;
+                      return Boolean(refRoute && /^D\s*\d+/i.test(refRoute.trim()));
+                    });
+                    hydrated.push({
+                      id: row.id,
+                      sectionIds,
+                      label: row.label,
+                      direction: row.direction,
+                      startOffset: row.startOffset,
+                      endOffset: row.endOffset,
+                      startsAt: row.startsAt,
+                      endsAt: row.endsAt,
+                      isDepartmentalRoad,
+                      exceptions: {
+                        riverains: row.excRiverains === 1,
+                        secours: row.excSecours === 1,
+                        bus: row.excBus === 1,
+                        livraisons: row.excLivraisons === 1,
+                      },
+                    });
+                  }
+                }
+                if (hydrated.length > 0) {
+                  editorState = createEditorState(hydrated);
+                }
+              }
+
+              if (Array.isArray(detail.alertAcks) && detail.alertAcks.length > 0) {
+                const acks: Record<string, { checked: boolean; comment: string }> = {};
+                for (const ack of detail.alertAcks) {
+                  acks[ack.alertKey] = { checked: true, comment: ack.comment ?? "" };
+                }
+                alertAckMap = acks;
+              }
+
+              if (Array.isArray(detail.signEdits) && detail.signEdits.length > 0) {
+                signEdits = detail.signEdits.map((se) => {
+                  let parsedPayload: Record<string, unknown> = {};
+                  try {
+                    parsedPayload = JSON.parse(se.payload) as Record<string, unknown>;
+                  } catch {
+                    parsedPayload = {};
+                  }
+                  return { signKey: se.signKey, action: se.action, payload: parsedPayload };
+                });
+              }
+
+              if (detail.analysis?.result) {
+                try {
+                  analysis = JSON.parse(detail.analysis.result) as AnalysisResult;
+                  hasCalculated = true;
+                  calcOutdated = false;
+                } catch {
+                  // Ignore malformed stored analysis
+                }
+              }
             }
           } catch {
             // Keep offline draft fallback
@@ -999,6 +1126,42 @@
             <span class="t-small panel-saved">{t("event.saved")}</span>
           {/if}
         </div>
+        {#if !isDemo && eventStatus === "a_valider"}
+          <div class="panel-wf-banner">
+            <a
+              class="t-small panel-wf-link"
+              href={resolve("/(staff)/app/evenements/[id]/validation", { id: eventId })}
+            >
+              {t("wf.approve")} / {t("wf.return")} →
+            </a>
+          </div>
+        {:else if !isDemo && eventStatus === "valide"}
+          <div class="panel-wf-banner">
+            <Button
+              variant="secondary"
+              onclick={() => {
+                showPublishConfirm = !showPublishConfirm;
+              }}
+            >
+              {t("wf.publish")}
+            </Button>
+            {#if showPublishConfirm}
+              <p class="t-small">{t("wf.publish.confirm")}</p>
+              <Button variant="primary" onclick={() => void handleTransition("publie")}>
+                {t("wf.publish")}
+              </Button>
+            {/if}
+          </div>
+        {:else if !isDemo && (eventStatus === "publie" || eventStatus === "en_cours") && eventSlug}
+          <div class="panel-wf-banner">
+            <a
+              class="t-small panel-wf-link"
+              href={resolve("/(public)/evenements/[slug]", { slug: eventSlug })}
+            >
+              {t("pub.index.title")} →
+            </a>
+          </div>
+        {/if}
       </div>
 
       <!-- Numbered workflow tabs (1–4) -->
@@ -1473,20 +1636,20 @@
             <ul class="exports-links">
               <li>
                 <a
-                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=pdf-a4"
+                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?type=pdf-a4"
                 >
                   {t("export.pdf.a4")}
                 </a>
               </li>
               <li>
                 <a
-                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=pdf-a3"
+                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?type=pdf-a3"
                 >
                   {t("export.pdf.a3")}
                 </a>
               </li>
               <li>
-                <a href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=png">
+                <a href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?type=png">
                   {t("export.png")}
                 </a>
               </li>
@@ -1494,7 +1657,7 @@
                 <a
                   href="{resolve('/')}api/events/{encodeURIComponent(
                     eventId,
-                  )}/export?format=geojson"
+                  )}/export?type=geojson"
                 >
                   {t("export.geojson")}
                 </a>
@@ -1503,7 +1666,7 @@
                 <a
                   href="{resolve('/')}api/events/{encodeURIComponent(
                     eventId,
-                  )}/export?format=signs-pdf"
+                  )}/export?type=signs-pdf"
                 >
                   {t("sign.export.pdf")}
                 </a>
@@ -1512,14 +1675,14 @@
                 <a
                   href="{resolve('/')}api/events/{encodeURIComponent(
                     eventId,
-                  )}/export?format=signs-csv"
+                  )}/export?type=signs-csv"
                 >
                   {t("sign.export.csv")}
                 </a>
               </li>
               <li>
                 <a
-                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?format=qr-svg"
+                  href="{resolve('/')}api/events/{encodeURIComponent(eventId)}/export?type=qr-svg"
                 >
                   {t("export.qr")}
                 </a>
@@ -1803,6 +1966,26 @@
 
   .panel-saved {
     color: var(--c-green);
+  }
+
+  .panel-wf-banner {
+    margin-top: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+    background-color: var(--c-stone);
+    border-left: 3px solid var(--c-river);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .panel-wf-link {
+    color: var(--c-river);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .panel-wf-link:hover {
+    text-decoration: underline;
   }
 
   .panel-steps {

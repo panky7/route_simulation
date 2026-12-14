@@ -7,6 +7,14 @@ import { getServerRuntime } from "../../../../lib/server/runtime.js";
 
 interface RequestLinkBody {
   email?: string;
+  next?: string;
+}
+
+function sanitizeNextPath(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+  return trimmed;
 }
 
 export const POST: RequestHandler = async ({ request, url }) => {
@@ -46,7 +54,9 @@ export const POST: RequestHandler = async ({ request, url }) => {
     }
 
     const baseUrl = (process.env.APP_BASE_URL || url.origin).replace(/\/+$/, "");
-    const loginUrl = `${baseUrl}/api/auth/verify?token=${encodeURIComponent(result.token)}`;
+    const safeNext = sanitizeNextPath(body.next);
+    const nextParam = safeNext ? `&next=${encodeURIComponent(safeNext)}` : "";
+    const loginUrl = `${baseUrl}/api/auth/verify?token=${encodeURIComponent(result.token)}${nextParam}`;
     await runtime.mailer.send(
       buildMagicLinkEmail({
         to: result.user.email,

@@ -35,30 +35,23 @@
     data: {
       user: { id: string; name: string; email: string; role: string } | null;
       csrfToken: string | null;
+      canCreate: boolean;
+      canApprove: boolean;
+      initialEvents: StaffEventSummary[];
     };
   }
 
   const { data }: Props = $props();
 
-  const DEMO_EVENTS: StaffEventSummary[] = [
-    {
-      id: "demo",
-      slug: "brocante-de-printemps-2027",
-      name: "Brocante de printemps",
-      type: "brocante",
-      organiser: "Mairie de Château-Landon",
-      startsAt: "2027-06-12T04:00:00Z",
-      endsAt: "2027-06-12T17:00:00Z",
-      status: "brouillon",
-      isTemplate: 1,
-      closedStreets: ["Place du Marché", "Rue Charles de Gaulle"],
-    },
-  ];
-
-  let events = $state<StaffEventSummary[]>(DEMO_EVENTS);
+  // eslint-disable-next-line svelte/prefer-writable-derived
+  let events = $state<StaffEventSummary[]>([]);
+  $effect(() => {
+    events = data.initialEvents ?? [];
+  });
   let activeFilter = $state<"all" | "templates">("all");
   let showCreateForm = $state(false);
   let creating = $state(false);
+  let errorMessage = $state<string | null>(null);
   let toastMessage = $state<string | null>(null);
 
   let formName = $state("");
@@ -98,22 +91,24 @@
   }
 
   async function refreshEvents(): Promise<void> {
+    if (!data.user) return;
     try {
       const response = await fetch("/api/events");
       if (!response.ok) return;
       const payload = (await response.json()) as { events?: StaffEventSummary[] };
-      if (Array.isArray(payload.events) && payload.events.length > 0) {
+      if (Array.isArray(payload.events)) {
         events = payload.events;
       }
     } catch {
-      // Keep demo fallback when offline or unauthenticated
+      // Keep SSR-loaded events on transient network error
     }
   }
 
   async function handleCreateSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (!formName.trim() || creating) return;
+    if (!formName.trim() || creating || !data.canCreate) return;
     creating = true;
+    errorMessage = null;
 
     try {
       const response = await fetch("/api/events", {
@@ -132,36 +127,26 @@
       if (response.ok) {
         const created = (await response.json()) as { event?: StaffEventSummary };
         if (created.event) {
+          events = [created.event, ...events];
+          showCreateForm = false;
+          formName = "";
           await goto(resolve("/(staff)/app/evenements/[id]", { id: created.event.id }));
           return;
         }
       } else {
-        // Local draft preview fallback when unauthenticated
-        const draftId = `draft-${Date.now()}`;
-        events = [
-          {
-            id: draftId,
-            slug: draftId,
-            name: formName.trim(),
-            type: formType,
-            organiser: formOrganiser.trim() || null,
-            startsAt: new Date(formStart).toISOString(),
-            endsAt: new Date(formEnd).toISOString(),
-            status: "brouillon",
-            isTemplate: 0,
-          },
-          ...events,
-        ];
-        showCreateForm = false;
-        formName = "";
-        toastMessage = t("event.saved");
+        const payload = (await response.json().catch(() => ({}))) as { message?: string };
+        errorMessage = payload.message ?? t("calc.failed");
       }
+    } catch {
+      errorMessage = t("calc.failed");
     } finally {
       creating = false;
     }
   }
 
   async function handleDuplicate(ev: StaffEventSummary): Promise<void> {
+    if (!data.canCreate) return;
+    errorMessage = null;
     try {
       const response = await fetch("/api/events", {
         method: "POST",
@@ -179,10 +164,12 @@
           await goto(resolve("/(staff)/app/evenements/[id]", { id: dup.event.id }));
           return;
         }
+      } else {
+        const payload = (await response.json().catch(() => ({}))) as { message?: string };
+        errorMessage = payload.message ?? t("calc.failed");
       }
-      toastMessage = t("event.saved");
     } catch {
-      toastMessage = t("event.saved");
+      errorMessage = t("calc.failed");
     }
   }
 
@@ -224,17 +211,24 @@
         </div>
       </div>
 
-      <Button
-        variant="primary"
-        onclick={() => {
-          showCreateForm = !showCreateForm;
-        }}
-      >
-        {t("events.new")}
-      </Button>
+      {#if data.canCreate}
+        <Button
+          variant="primary"
+          onclick={() => {
+            showCreateForm = !showCreateForm;
+            errorMessage = null;
+          }}
+        >
+          {t("events.new")}
+        </Button>
+      {/if}
     </div>
 
-    {#if showCreateForm}
+    {#if errorMessage}
+      <div class="events-error" role="alert">{errorMessage}</div>
+    {/if}
+
+    {#if showCreateForm && data.canCreate}
       <form class="create-panel" onsubmit={handleCreateSubmit}>
         <div class="form-grid">
           <div class="form-field form-field--wide">
@@ -340,9 +334,19 @@
                 </a>
                 <div class="event-row__side">
                   <StatusBadge status={ev.status} />
-                  <Button variant="quiet" onclick={() => void handleDuplicate(ev)}>
-                    {t("events.duplicate")}
-                  </Button>
+                  {#if ev.status === "a_valider"}
+                    <a
+                      class="event-row__action t-small"
+                      href={resolve("/(staff)/app/evenements/[id]/validation", { id: ev.id })}
+                    >
+                      {t("wf.approve")} →
+                    </a>
+                  {/if}
+                  {#if data.canCreate}
+                    <Button variant="quiet" onclick={() => void handleDuplicate(ev)}>
+                      {t("events.duplicate")}
+                    </Button>
+                  {/if}
                 </div>
               </div>
             {/each}
@@ -370,9 +374,19 @@
                 </a>
                 <div class="event-row__side">
                   <StatusBadge status={ev.status} />
-                  <Button variant="quiet" onclick={() => void handleDuplicate(ev)}>
-                    {t("events.duplicate")}
-                  </Button>
+                  {#if ev.status === "a_valider"}
+                    <a
+                      class="event-row__action t-small"
+                      href={resolve("/(staff)/app/evenements/[id]/validation", { id: ev.id })}
+                    >
+                      {t("wf.approve")} →
+                    </a>
+                  {/if}
+                  {#if data.canCreate}
+                    <Button variant="quiet" onclick={() => void handleDuplicate(ev)}>
+                      {t("events.duplicate")}
+                    </Button>
+                  {/if}
                 </div>
               </div>
             {/each}
@@ -537,5 +551,23 @@
     display: flex;
     align-items: center;
     gap: var(--s-4);
+  }
+
+  .event-row__action {
+    color: var(--c-river);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .event-row__action:hover {
+    text-decoration: underline;
+  }
+
+  .events-error {
+    padding: var(--s-3) var(--s-4);
+    background-color: var(--c-paper);
+    border: 1px solid var(--c-line);
+    border-left: 4px solid var(--c-red);
+    color: var(--c-red);
   }
 </style>

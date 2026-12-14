@@ -122,9 +122,12 @@ test.describe("M2–M3 E2E Journeys, Accessibility, Zero-Cookies, Greyscale PDF 
     const thirdParty = trackThirdPartyRequests(page);
     await page.setViewportSize({ width: 1366, height: 840 });
 
-    // J1: Sign-in page /connexion (REQ-SEC-01)
-    await page.goto("/connexion");
+    // Unauthenticated /app/evenements redirects to /connexion (REQ-SEC-01)
+    await page.goto("/app/evenements");
+    await expect(page).toHaveURL(/\/connexion\?next=/);
     await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
+
+    // J1: Sign-in via magic link as editeur (REQ-SEC-01)
     await page.getByLabel("Adresse e-mail").fill("agnes@chateau-landon.fr");
     await page.getByRole("button", { name: "Recevoir un lien de connexion" }).click();
     await expect(
@@ -132,10 +135,12 @@ test.describe("M2–M3 E2E Journeys, Accessibility, Zero-Cookies, Greyscale PDF 
     ).toBeVisible({
       timeout: 10_000,
     });
+    await page.getByRole("link", { name: /Connexion →/ }).click();
 
-    // Staff events list /app/evenements
-    await page.goto("/app/evenements");
+    // Lands back on authenticated /app/evenements
+    await expect(page).toHaveURL(/\/app\/evenements/);
     await expect(page.getByRole("heading", { name: "Événements" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Nouvel événement" })).toBeVisible();
 
     // Full M2 Editor on /app/evenements/demo: all 3 profiles, alerts, signs
     await page.goto("/app/evenements/demo");
@@ -155,9 +160,10 @@ test.describe("M2–M3 E2E Journeys, Accessibility, Zero-Cookies, Greyscale PDF 
       "true",
     );
 
-    // Validation screen route renders cleanly
+    // Validation screen route renders cleanly with real SVG map
     await page.goto(`/app/evenements/${PUBLISHED_ID}/validation`);
     await expect(page.locator("h1").first()).toBeVisible();
+    await expect(page.locator(".val-map-svg svg")).toBeVisible();
 
     // RGAA 4.1 accessibility statement (T-28, REQ-NFR-02)
     await page.goto("/accessibilite");
@@ -170,6 +176,13 @@ test.describe("M2–M3 E2E Journeys, Accessibility, Zero-Cookies, Greyscale PDF 
   test("REQ-NFR-02 axe-core WCAG 2.1 AA audit across connexion, events, public index, public event and accessibilite", async ({
     page,
   }) => {
+    // Sign in so /app/evenements is audited as an authenticated page
+    await page.goto("/connexion");
+    await page.getByLabel("Adresse e-mail").fill("maire@chateau-landon.fr");
+    await page.getByRole("button", { name: "Recevoir un lien de connexion" }).click();
+    await page.getByRole("link", { name: /Connexion →/ }).click();
+    await expect(page).toHaveURL(/\/app\/evenements/);
+
     const routes = [
       { path: "/connexion", viewport: { width: 1280, height: 800 } },
       { path: "/app/evenements", viewport: { width: 1280, height: 800 } },

@@ -27,5 +27,8 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
   const cookieName = getSessionCookieName(isHttpsOrProd);
   cookies.set(cookieName, result.token, getSessionCookieOptions(isHttpsOrProd));
 
-  throw redirect(303, "/app/evenements");
+  const rawNext = url.searchParams.get("next") ?? "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/app/evenements";
+  throw redirect(303, safeNext);
 };

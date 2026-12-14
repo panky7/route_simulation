@@ -10,6 +10,7 @@
   let errorMessage = $state<string | null>(null);
 
   const expiredFromQuery = $derived(page.url.searchParams.get("error") === "expired");
+  const nextPath = $derived(page.url.searchParams.get("next"));
   const displayError = $derived(errorMessage ?? (expiredFromQuery ? t("auth.expired") : null));
 
   async function handleSubmit(event: SubmitEvent): Promise<void> {
@@ -25,7 +26,10 @@
       const response = await fetch("/api/auth/request-link", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({
+          email: email.trim(),
+          ...(nextPath ? { next: nextPath } : {}),
+        }),
       });
 
       const payload = (await response.json()) as {
